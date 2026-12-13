@@ -19,6 +19,11 @@ import serverRoutes from './modules/servers/routes.js';
 import auditRoutes from './modules/audit/routes.js';
 import { DockerRegistry } from './modules/servers/docker.js';
 import { HealthMonitor } from './modules/servers/health.js';
+import { MetricsCollector } from './modules/metrics/collector.js';
+import containerRoutes from './modules/containers/routes.js';
+import storageRoutes from './modules/storage/routes.js';
+import stackRoutes from './modules/stacks/routes.js';
+import { ComposeRunner } from './modules/stacks/runner.js';
 
 declare module 'fastify' {
   interface FastifyInstance {
@@ -27,6 +32,8 @@ declare module 'fastify' {
     secrets: SecretBox;
     dockers: DockerRegistry;
     health: HealthMonitor;
+    metrics: MetricsCollector;
+    compose: ComposeRunner;
   }
 }
 
@@ -52,9 +59,18 @@ export async function buildApp(config: Config, opts: BuildOptions = {}): Promise
   app.decorate('db', db);
   app.decorate('secrets', secrets);
   app.decorate('dockers', dockers);
+  const metrics = new MetricsCollector(db, dockers, app.log, config.METRICS_INTERVAL_SECONDS * 1000);
   app.decorate('health', health);
+  app.decorate('metrics', metrics);
+  app.decorate('compose', new ComposeRunner(db, secrets, config.DOCKER_BIN, config.LOCAL_DOCKER_SOCKET));
 
   await migrate(db, (m) => app.log.info(m));
+  // Operations cut short by a restart can never finish: mark them failed.
+  await db.query(
+    `UPDATE stack_operations SET status = 'failed', output = output || E'\n[interrompu par un redémarrage du serveur]\n', finished_at = now()
+      WHERE status = 'running'`,
+  );
+  await db.query(`UPDATE stacks SET last_status = 'failed' WHERE last_status = 'running'`);
   await bootstrapAdmin(app);
 
   await app.register(cookie);
@@ -82,6 +98,9 @@ export async function buildApp(config: Config, opts: BuildOptions = {}): Promise
       await api.register(userRoutes);
       await api.register(serverRoutes);
       await api.register(auditRoutes);
+      await api.register(containerRoutes);
+      await api.register(storageRoutes);
+      await api.register(stackRoutes);
       api.setNotFoundHandler((_req, reply) => reply.code(404).send({ error: 'not_found', message: 'Not found' }));
     },
     { prefix: '/api' },
@@ -97,9 +116,13 @@ export async function buildApp(config: Config, opts: BuildOptions = {}): Promise
     });
   }
 
-  if (opts.startBackground) health.start();
+  if (opts.startBackground) {
+    health.start();
+    metrics.start();
+  }
   app.addHook('onClose', async () => {
     health.stop();
+    metrics.stop();
     if (!opts.db) await db.end();
   });
 

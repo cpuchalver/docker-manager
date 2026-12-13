@@ -28,6 +28,7 @@ export const api = {
   get: <T>(p: string) => request<T>('GET', p),
   post: <T>(p: string, b?: unknown) => request<T>('POST', p, b ?? {}),
   patch: <T>(p: string, b: unknown) => request<T>('PATCH', p, b),
+  put: <T>(p: string, b: unknown) => request<T>('PUT', p, b),
   del: <T = void>(p: string) => request<T>('DELETE', p),
 };
 
@@ -93,4 +94,204 @@ export interface AuditEntry {
   target: string | null;
   details: Record<string, unknown>;
   ip: string | null;
+}
+
+export interface ContainerSummary {
+  id: string;
+  name: string;
+  image: string;
+  imageId: string;
+  command: string;
+  created: number;
+  state: 'created' | 'running' | 'paused' | 'restarting' | 'removing' | 'exited' | 'dead';
+  status: string;
+  ports: { ip?: string; private: number; public?: number; type: string }[];
+  composeProject: string | null;
+  composeService: string | null;
+  networks: string[];
+  mounts: { type: string; name: string | null; source: string; destination: string }[];
+}
+
+export interface ContainerDetail {
+  id: string;
+  name: string;
+  image: string;
+  imageId: string;
+  created: string;
+  state: {
+    Status: string;
+    Running: boolean;
+    Paused: boolean;
+    Restarting: boolean;
+    StartedAt: string;
+    FinishedAt: string;
+    ExitCode: number;
+    OOMKilled: boolean;
+    Error: string;
+  };
+  restartCount: number;
+  tty: boolean;
+  cmd: string[] | null;
+  entrypoint: string[] | string | null;
+  workingDir: string;
+  env: string[] | null;
+  labels: Record<string, string>;
+  restartPolicy: { Name: string; MaximumRetryCount: number };
+  memoryLimit: number;
+  nanoCpus: number;
+  ports: Record<string, { HostIp: string; HostPort: string }[] | null>;
+  networks: Record<string, { ip: string; gateway: string; aliases: string[] | null }>;
+  mounts: { Type: string; Name?: string; Source: string; Destination: string; RW: boolean }[];
+  healthcheck: { Status: string; FailingStreak: number } | null;
+}
+
+export interface LogLine {
+  stream: 'stdout' | 'stderr';
+  ts: string | null;
+  text: string;
+}
+
+export interface ServerSample {
+  t: number;
+  cpu: number;
+  mem: number;
+  running: number;
+}
+
+export interface ContainerSample {
+  t: number;
+  cpu: number;
+  mem: number;
+  netRx: number;
+  netTx: number;
+}
+
+export interface ContainerLatest {
+  id: string;
+  name: string;
+  t: number;
+  cpuPercent: number;
+  onlineCpus: number;
+  memUsage: number;
+  memLimit: number;
+  netRxRate: number;
+  netTxRate: number;
+  pids: number;
+}
+
+export interface ServerMetrics {
+  intervalMs: number;
+  memTotal: number | null;
+  ncpu: number | null;
+  samples: ServerSample[];
+  containers: ContainerLatest[];
+}
+
+export interface LiveStats extends ContainerLatest {
+  blkReadRate: number;
+  blkWriteRate: number;
+}
+
+/** ws:// or wss:// URL for an API path on the current origin. */
+export function wsUrl(path: string): string {
+  const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+  return `${proto}//${location.host}/api${path}`;
+}
+
+export interface ImageSummary {
+  id: string;
+  tags: string[];
+  digests: string[];
+  size: number;
+  created: number;
+  dangling: boolean;
+  containers: string[];
+}
+
+export interface ImageDetail {
+  id: string;
+  tags: string[];
+  digests: string[];
+  created: string;
+  size: number;
+  architecture: string;
+  os: string;
+  author: string;
+  config: {
+    cmd: string[] | null;
+    entrypoint: string[] | null;
+    env: string[] | null;
+    exposedPorts: string[];
+    workingDir: string;
+    user: string;
+    labels: Record<string, string> | null;
+  };
+  layers: { id: string; created: number; createdBy: string; size: number }[];
+}
+
+export interface VolumeSummary {
+  name: string;
+  driver: string;
+  mountpoint: string;
+  scope: string;
+  created: string | null;
+  labels: Record<string, string>;
+  composeProject: string | null;
+  anonymous: boolean;
+  containers: string[];
+}
+
+export interface DiskUsage {
+  images: { total: number; count: number };
+  containers: { total: number; count: number };
+  volumes: { total: number; count: number; sizes: Record<string, number> };
+  buildCache: { total: number; count: number };
+}
+
+export interface NetworkSummary {
+  id: string;
+  name: string;
+  driver: string;
+  scope: string;
+  internal: boolean;
+  subnets: string[];
+  composeProject: string | null;
+}
+
+export type OpStatus = 'running' | 'success' | 'failed';
+
+export interface StackSummary {
+  name: string;
+  managed: boolean;
+  lastStatus: 'never' | OpStatus | null;
+  lastAction?: string | null;
+  lastOperationAt?: string | null;
+  running: number;
+  total: number;
+  services: string[];
+}
+
+export interface StackOperation {
+  id: string;
+  action: string;
+  status: OpStatus;
+  exitCode: number | null;
+  userEmail: string | null;
+  startedAt: string;
+  finishedAt: string | null;
+  output?: string;
+  compose?: string;
+}
+
+export interface StackDetail {
+  name: string;
+  managed: boolean;
+  compose: string | null;
+  env: string | null;
+  lastStatus: 'never' | OpStatus | null;
+  lastAction: string | null;
+  busy: boolean;
+  updatedAt: string | null;
+  containers: ContainerSummary[];
+  operations: StackOperation[];
 }

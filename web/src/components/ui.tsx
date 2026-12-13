@@ -43,24 +43,27 @@ export function Button({
 }
 
 const fieldClass =
-  'w-full rounded-lg border border-line bg-bg px-3 py-2 text-sm text-slate-100 placeholder:text-slate-500 focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent';
+  'rounded-lg border border-line bg-bg px-3 py-2 text-sm text-slate-100 placeholder:text-slate-500 focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent';
+
+/** Full width unless the caller sets its own width class. */
+const withWidth = (cls?: string) => (/(^|\s)w-/.test(cls ?? '') ? cls : clsx('w-full', cls));
 
 export function Input(props: InputHTMLAttributes<HTMLInputElement>) {
-  return <input {...props} className={clsx(fieldClass, 'h-9', props.className)} />;
+  return <input {...props} className={clsx(fieldClass, 'h-9', withWidth(props.className))} />;
 }
 
 export function Textarea(props: TextareaHTMLAttributes<HTMLTextAreaElement>) {
-  return <textarea {...props} className={clsx(fieldClass, 'font-mono text-xs', props.className)} />;
+  return <textarea {...props} className={clsx(fieldClass, 'w-full font-mono text-xs', props.className)} />;
 }
 
 export function Select(props: SelectHTMLAttributes<HTMLSelectElement>) {
-  return <select {...props} className={clsx(fieldClass, 'h-9', props.className)} />;
+  return <select {...props} className={clsx(fieldClass, 'h-9', withWidth(props.className))} />;
 }
 
 export function Field({ label, hint, children }: { label: string; hint?: ReactNode; children: ReactNode }) {
   return (
     <label className="block space-y-1.5">
-      <span className="text-xs font-medium text-slate-300">{label}</span>
+      <span className="block text-xs font-medium text-slate-300">{label}</span>
       {children}
       {hint && <span className="block text-xs text-muted">{hint}</span>}
     </label>

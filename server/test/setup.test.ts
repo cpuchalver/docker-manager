@@ -5,7 +5,7 @@ let ctx: TestCtx;
 beforeAll(async () => {
   ctx = await setup();
 });
-afterAll(() => ctx.close());
+afterAll(() => ctx?.close());
 
 describe('first-run setup', () => {
   const body = { email: 'first@example.com', name: 'First', password: 'first-admin-password' };

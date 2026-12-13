@@ -32,6 +32,10 @@ server/src
     auth/                connexion, première installation, mot de passe
     users/               comptes, rôles, attribution des serveurs
     servers/             registre des clients Docker, santé, routes
+    containers/          conteneurs, actions, logs (WebSocket), stats live
+    metrics/             calcul des stats, collecteur et historique en mémoire
+    storage/             images, volumes, réseaux, occupation disque
+    stacks/              stacks Compose : stockage, exécution de docker compose, historique
     audit/               écriture et lecture du journal
 web/src
   lib/                   client API, contexte d’authentification, formatage
@@ -50,3 +54,23 @@ avec `app.assertServerAccess(...)`, qui renvoie 404 pour un serveur non attribu�
 `DockerRegistry` déchiffre les certificats d’un serveur à la demande et garde un client par serveur en mémoire,
 reconstruit quand la ligne `servers` change (`updated_at`). `HealthMonitor` interroge chaque moteur toutes les 30 s
 et met à jour son statut.
+
+## Temps réel
+
+Les flux longs passent par WebSocket sur la même origine, authentifiés par le cookie de session :
+logs (`/containers/:cid/logs/stream`), stats (`/containers/:cid/stats/stream`), pull d’images
+(`/images/pull/stream`) et sortie des opérations Compose (`/stacks/:name/operations/:id/stream`).
+
+## Métriques
+
+`MetricsCollector` interroge `docker stats` (une mesure) pour chaque conteneur actif de chaque serveur
+toutes les 15 s, 8 en parallèle au plus, et garde une heure d’historique en mémoire. Pas de base de séries
+temporelles : l’historique repart à zéro au redémarrage, ce qui suffit pour un tableau de bord opérationnel.
+
+## Stacks Compose
+
+`ComposeRunner` lance `docker compose -p <stack>` dans un répertoire temporaire privé (fichier compose,
+`.env`, certificats client en 0600), supprimé après chaque opération. Le processus enfant reçoit un
+environnement minimal pour qu’un fichier compose ne puisse pas interpoler les secrets du gestionnaire.
+Une seule opération à la fois par stack ; chaque opération est enregistrée avec sa sortie et le fichier
+déployé, ce qui permet de redéployer une version antérieure.

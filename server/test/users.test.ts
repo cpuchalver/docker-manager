@@ -10,7 +10,7 @@ beforeAll(async () => {
   await createUser(ctx.db, 'op@example.com', 'operator');
   admin = await login(ctx.app, 'admin@example.com');
 });
-afterAll(() => ctx.close());
+afterAll(() => ctx?.close());
 
 describe('user management', () => {
   it('is admin only', async () => {
