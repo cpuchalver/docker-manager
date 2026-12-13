@@ -27,6 +27,16 @@ docker compose up -d
 Ouvrez http://localhost:8080 : la première visite propose de créer le compte administrateur.
 Derrière un reverse proxy HTTPS, laissez `COOKIE_SECURE=true`. En HTTP simple sur un réseau de confiance, passez-le à `false`.
 
+## Démo à trois serveurs
+
+```bash
+docker compose -f demo/compose.yml up -d
+```
+
+Lance Docker Manager, PostgreSQL et trois moteurs Docker-in-Docker en TLS mutuel (paris, lyon, lille),
+puis enregistre les serveurs, deux utilisateurs (opératrice et lecteur) et des stacks d’exemple.
+Connexion : `admin@demo.local` / `demo-password-123`. Réservé aux essais : les moteurs tournent en mode privilégié.
+
 ## Connecter un serveur Docker
 
 Chaque serveur doit exposer l’API Docker en TLS mutuel (`--tlsverify`). Le script fourni génère une autorité,
@@ -64,6 +74,10 @@ Pour gérer aussi le moteur de la machine qui héberge Docker Manager, décommen
 | Gérer serveurs, utilisateurs, lire le journal d’audit | | | ✓ |
 
 Les lecteurs et opérateurs ne voient que les serveurs qui leur sont attribués.
+
+## Publier une version
+
+Pousser un tag `vX.Y.Z` publie l’image `ghcr.io/cpuchalver/docker-manager:X.Y.Z` (et `latest`) puis crée la release GitHub.
 
 ## Développement
 

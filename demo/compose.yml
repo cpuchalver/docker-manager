@@ -1,0 +1,69 @@
+# Demo: Docker Manager + 3 Docker engines (docker-in-docker, mutual TLS) seeded with sample stacks.
+#   docker compose -f demo/compose.yml up -d
+#   open http://localhost:8080  (admin@demo.local / demo-password-123)
+# For screenshots and trials only: the engines run privileged and the secrets below are public.
+x-engine: &engine
+  image: docker:29-dind
+  privileged: true
+  restart: unless-stopped
+  environment:
+    DOCKER_TLS_CERTDIR: /certs
+
+services:
+  app:
+    image: ghcr.io/cpuchalver/docker-manager:${DM_TAG:-edge}
+    build: ..
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    environment:
+      DATABASE_URL: postgres://dm:demo@db:5432/dm
+      SESSION_SECRET: demo-session-secret-not-for-production-use
+      ENCRYPTION_KEY: "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+      COOKIE_SECURE: "false"
+      METRICS_INTERVAL_SECONDS: "5"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: dm
+      POSTGRES_PASSWORD: demo
+      POSTGRES_DB: dm
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U dm -d dm"]
+      interval: 3s
+      retries: 20
+
+  engine-paris:
+    <<: *engine
+    hostname: engine-paris
+    volumes: [certs-paris:/certs]
+  engine-lyon:
+    <<: *engine
+    hostname: engine-lyon
+    volumes: [certs-lyon:/certs]
+  engine-lille:
+    <<: *engine
+    hostname: engine-lille
+    volumes: [certs-lille:/certs]
+
+  seed:
+    image: node:22-alpine
+    restart: "no"
+    command: ["node", "/demo/seed.mjs"]
+    environment:
+      DM_URL: http://app:8080
+    volumes:
+      - ./seed.mjs:/demo/seed.mjs:ro
+      - certs-paris:/certs/engine-paris:ro
+      - certs-lyon:/certs/engine-lyon:ro
+      - certs-lille:/certs/engine-lille:ro
+    depends_on: [app, engine-paris, engine-lyon, engine-lille]
+
+volumes:
+  certs-paris:
+  certs-lyon:
+  certs-lille:
