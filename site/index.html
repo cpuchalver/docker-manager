@@ -220,6 +220,13 @@ details p{padding:0 0 22px;color:var(--soft);max-width:64ch}
 .final h2{max-width:20ch;margin:0 auto 18px}
 .final .lead{color:rgb(255 255 255/.85);margin:0 auto 32px}
 .final .cta{justify-content:center}
+.news{max-width:560px;margin:40px auto 0;padding-top:32px;border-top:1px solid rgb(255 255 255/.25)}
+.news label{display:block;font:600 19px/1.3 var(--head);margin-bottom:14px}
+.news div{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+.news input[type=email]{flex:1 1 240px;min-height:48px;padding:0 16px;border-radius:10px;border:2px solid transparent;font:16px Inter,sans-serif;background:#fff;color:#0b1220}
+.news input[type=email]:focus-visible{outline:3px solid var(--sig);outline-offset:2px}
+.news button{min-height:48px;padding:0 22px;border-radius:10px;border:0;background:var(--sig);color:#fff;font:600 16px Inter,sans-serif;cursor:pointer}
+.news p{margin-top:12px;font-size:14px;color:rgb(255 255 255/.78)}
 footer{background:var(--deep);color:color-mix(in srgb,var(--on-deep) 70%,transparent);padding:36px max(5vw,16px);font-size:14px}
 footer .wrap{display:flex;flex-wrap:wrap;gap:16px 32px;align-items:center;justify-content:space-between}
 footer .logo{color:var(--on-deep);font-size:18px}
@@ -464,6 +471,16 @@ footer a:hover{text-decoration:underline}
       <a class="btn" style="background:#fff;color:#0b1220" href="#installation" data-event="install-footer">Installer Escale</a>
       <a class="btn ghost" href="https://github.com/cpuchalver/docker-manager">Code source sur GitHub</a>
     </div>
+    <form class="news" id="news" action="https://buttondown.com/api/emails/embed-subscribe/escale" method="post" target="_blank">
+      <label for="news-email">Recevoir l'annonce de la première version</label>
+      <div>
+        <input type="email" name="email" id="news-email" placeholder="vous@exemple.fr" autocomplete="email" required aria-label="Votre adresse e-mail">
+        <input type="hidden" name="embed" value="1">
+        <input type="hidden" name="tag" value="site-fr">
+        <button type="submit">M'inscrire</button>
+      </div>
+      <p>Un e-mail aux versions importantes, désinscription en un clic. Envoyé avec Buttondown.</p>
+    </form>
   </div>
 </section>
 </main>
@@ -526,6 +543,7 @@ footer a:hover{text-decoration:underline}
   // Mesure d'audience : aucun outil chargé par défaut. Si un script Plausible
   // (ou compatible) est ajouté dans <head>, ces événements lui sont envoyés.
   const track = name => { try { window.plausible?.(name); } catch (e) {} };
+  document.getElementById('news').addEventListener('submit', () => track('newsletter'));
   document.querySelectorAll('[data-event]').forEach(a => a.addEventListener('click', () => track(a.dataset.event)));
 
   const btn = document.getElementById('copy');
