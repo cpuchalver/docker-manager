@@ -252,7 +252,7 @@ footer a:hover{text-decoration:underline}
       <li><a href="#securite">Sécurité</a></li>
       <li><a href="#faq">FAQ</a></li>
     </ul>
-    <a class="btn" href="#installation">Installer</a>
+    <a class="btn" href="#installation" data-event="install-nav">Installer</a>
   </nav>
 </header>
 
@@ -264,7 +264,7 @@ footer a:hover{text-decoration:underline}
       <h1>Tous vos serveurs Docker sur un seul écran.</h1>
       <p class="lead">Escale centralise l'administration de vos hôtes Docker : logs et métriques en direct, stacks Compose, images, volumes et accès par rôle. Auto-hébergé, installé en une commande, connecté à vos serveurs en TLS.</p>
       <div class="cta">
-        <a class="btn sig" href="#installation">Installer Escale</a>
+        <a class="btn sig" href="#installation" data-event="install-hero">Installer Escale</a>
         <a class="btn ghost" href="#fonctionnalites">Voir les fonctionnalités</a>
       </div>
       <p class="hero-note">Une seule commande : <code>docker compose up -d</code></p>
@@ -456,7 +456,7 @@ footer a:hover{text-decoration:underline}
     <h2>Reprenez la main sur vos serveurs Docker.</h2>
     <p class="lead">Escale est en développement actif. Installez-le sur un serveur de test et branchez vos hôtes en quelques minutes.</p>
     <div class="cta">
-      <a class="btn" style="background:#fff;color:#0b1220" href="#installation">Installer Escale</a>
+      <a class="btn" style="background:#fff;color:#0b1220" href="#installation" data-event="install-footer">Installer Escale</a>
       <a class="btn ghost" href="https://github.com/cpuchalver/docker-manager">Code source sur GitHub</a>
     </div>
   </div>
@@ -518,10 +518,16 @@ footer a:hover{text-decoration:underline}
   ];
   document.getElementById('faqs').innerHTML = faqs.map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join('');
 
+  // Mesure d'audience : aucun outil chargé par défaut. Si un script Plausible
+  // (ou compatible) est ajouté dans <head>, ces événements lui sont envoyés.
+  const track = name => { try { window.plausible?.(name); } catch (e) {} };
+  document.querySelectorAll('[data-event]').forEach(a => a.addEventListener('click', () => track(a.dataset.event)));
+
   const btn = document.getElementById('copy');
   btn.addEventListener('click', async () => {
     try {
       await navigator.clipboard.writeText(document.getElementById('compose').textContent);
+      track('copy-compose');
       btn.textContent = 'Copié';
     } catch (e) {
       btn.textContent = 'Copie impossible';
