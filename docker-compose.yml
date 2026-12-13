@@ -1,0 +1,42 @@
+# Docker Manager: app + PostgreSQL.
+#   cp .env.example .env   # then fill in the secrets
+#   docker compose up -d   # open http://localhost:8080 and create the admin account
+services:
+  app:
+    image: ghcr.io/cpuchalver/docker-manager:latest
+    build: .
+    restart: unless-stopped
+    ports:
+      - "${PORT:-8080}:8080"
+    environment:
+      DATABASE_URL: postgres://dm:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}@db:5432/dm
+      SESSION_SECRET: ${SESSION_SECRET:?set SESSION_SECRET}
+      ENCRYPTION_KEY: ${ENCRYPTION_KEY:?set ENCRYPTION_KEY}
+      COOKIE_SECURE: ${COOKIE_SECURE:-true}
+      # Optional: manage the engine of this host too. Uncomment both lines below.
+      # LOCAL_DOCKER_SOCKET: /var/run/docker.sock
+    # volumes:
+    #   - /var/run/docker.sock:/var/run/docker.sock
+    # group_add:
+    #   - "${DOCKER_GID:-999}"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: dm
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: dm
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U dm -d dm"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  db-data:

@@ -1,0 +1,64 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: dm
+          POSTGRES_PASSWORD: dm
+          POSTGRES_DB: dm_test
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U dm" --health-interval 5s --health-timeout 3s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - name: Start a Docker engine with mutual TLS for integration tests
+        run: |
+          scripts/gen-docker-tls.sh /tmp/dtls localhost 127.0.0.1
+          sudo chmod 444 /tmp/dtls/client/key.pem /tmp/dtls/server/server-key.pem
+          sudo mkdir -p /etc/systemd/system/docker.service.d
+          printf '[Service]\nExecStart=\nExecStart=/usr/bin/dockerd -H fd:// -H tcp://127.0.0.1:2376 --tlsverify --tlscacert=/tmp/dtls/server/ca.pem --tlscert=/tmp/dtls/server/server-cert.pem --tlskey=/tmp/dtls/server/server-key.pem\n' \
+            | sudo tee /etc/systemd/system/docker.service.d/tls.conf
+          sudo systemctl daemon-reload && sudo systemctl restart docker
+          docker --tlsverify --tlscacert=/tmp/dtls/client/ca.pem --tlscert=/tmp/dtls/client/cert.pem --tlskey=/tmp/dtls/client/key.pem -H tcp://localhost:2376 version
+      - run: npm test
+        env:
+          TEST_DATABASE_URL: postgres://dm:dm@localhost:5432/dm_test
+          TEST_DOCKER_TLS_DIR: /tmp/dtls/client
+      - run: npm run build
+
+  image:
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        if: github.event_name == 'push'
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: ${{ github.event_name == 'push' }}
+          tags: ghcr.io/${{ github.repository }}:edge
+          cache-from: type=gha
+          cache-to: type=gha,mode=max

@@ -1,0 +1,96 @@
+export class ApiError extends Error {
+  constructor(
+    public status: number,
+    public code: string,
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
+async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
+  const res = await fetch(`/api${path}`, {
+    method,
+    credentials: 'same-origin',
+    headers: body !== undefined ? { 'Content-Type': 'application/json' } : undefined,
+    body: body !== undefined ? JSON.stringify(body) : undefined,
+  });
+  if (res.status === 204) return undefined as T;
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    if (res.status === 401 && !path.startsWith('/auth/')) window.dispatchEvent(new Event('dm:unauthorized'));
+    throw new ApiError(res.status, data.error ?? 'error', data.message ?? res.statusText);
+  }
+  return data as T;
+}
+
+export const api = {
+  get: <T>(p: string) => request<T>('GET', p),
+  post: <T>(p: string, b?: unknown) => request<T>('POST', p, b ?? {}),
+  patch: <T>(p: string, b: unknown) => request<T>('PATCH', p, b),
+  del: <T = void>(p: string) => request<T>('DELETE', p),
+};
+
+export type Role = 'admin' | 'operator' | 'viewer';
+
+export interface Me {
+  id: string;
+  email: string;
+  name: string;
+  role: Role;
+  permissions: string[];
+}
+
+export interface Server {
+  id: string;
+  name: string;
+  description: string;
+  kind: 'tls' | 'local';
+  host: string | null;
+  port: number | null;
+  status: 'unknown' | 'online' | 'offline';
+  lastError: string | null;
+  lastSeenAt: string | null;
+  engineVersion: string | null;
+  createdAt: string;
+}
+
+export interface EngineInfo {
+  name: string;
+  serverVersion: string;
+  operatingSystem: string;
+  kernelVersion: string;
+  architecture: string;
+  cpus: number;
+  memTotal: number;
+  containers: number;
+  containersRunning: number;
+  containersPaused: number;
+  containersStopped: number;
+  images: number;
+  storageDriver: string;
+  swarm: string;
+}
+
+export interface User {
+  id: string;
+  email: string;
+  name: string;
+  role: Role;
+  isActive: boolean;
+  lastLoginAt: string | null;
+  createdAt: string;
+  serverIds: string[];
+}
+
+export interface AuditEntry {
+  id: number;
+  at: string;
+  userEmail: string | null;
+  action: string;
+  serverId: string | null;
+  serverName: string | null;
+  target: string | null;
+  details: Record<string, unknown>;
+  ip: string | null;
+}
