@@ -21,6 +21,7 @@ import { DockerRegistry } from './modules/servers/docker.js';
 import { HealthMonitor } from './modules/servers/health.js';
 import { MetricsCollector } from './modules/metrics/collector.js';
 import containerRoutes from './modules/containers/routes.js';
+import storageRoutes from './modules/storage/routes.js';
 
 declare module 'fastify' {
   interface FastifyInstance {
@@ -88,6 +89,7 @@ export async function buildApp(config: Config, opts: BuildOptions = {}): Promise
       await api.register(serverRoutes);
       await api.register(auditRoutes);
       await api.register(containerRoutes);
+      await api.register(storageRoutes);
       api.setNotFoundHandler((_req, reply) => reply.code(404).send({ error: 'not_found', message: 'Not found' }));
     },
     { prefix: '/api' },

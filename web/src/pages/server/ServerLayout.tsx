@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Outlet, useNavigate, useOutletContext, useParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Boxes, Gauge, Pencil, Plug, Trash2 } from 'lucide-react';
+import { Boxes, Database, Gauge, Layers, Pencil, Plug, Trash2 } from 'lucide-react';
 import { api, type Server } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
 import { Badge, Button, ErrorBox, Modal, PageHeader, Spinner, StatusDot } from '../../components/ui';
@@ -90,23 +90,10 @@ export function ServerLayout() {
 
       <Tabs
         items={[
-          {
-            to: `/servers/${id}`,
-            end: true,
-            label: (
-              <>
-                <Gauge className="size-4" /> Vue d’ensemble
-              </>
-            ),
-          },
-          {
-            to: `/servers/${id}/containers`,
-            label: (
-              <>
-                <Boxes className="size-4" /> Conteneurs
-              </>
-            ),
-          },
+          { to: `/servers/${id}`, end: true, label: <><Gauge className="size-4" /> Vue d’ensemble</> },
+          { to: `/servers/${id}/containers`, label: <><Boxes className="size-4" /> Conteneurs</> },
+          { to: `/servers/${id}/images`, label: <><Layers className="size-4" /> Images</> },
+          { to: `/servers/${id}/volumes`, label: <><Database className="size-4" /> Volumes et réseaux</> },
         ]}
       />
       <Outlet context={s} />

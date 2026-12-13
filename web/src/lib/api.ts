@@ -186,3 +186,63 @@ export function wsUrl(path: string): string {
   const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
   return `${proto}//${location.host}/api${path}`;
 }
+
+export interface ImageSummary {
+  id: string;
+  tags: string[];
+  digests: string[];
+  size: number;
+  created: number;
+  dangling: boolean;
+  containers: string[];
+}
+
+export interface ImageDetail {
+  id: string;
+  tags: string[];
+  digests: string[];
+  created: string;
+  size: number;
+  architecture: string;
+  os: string;
+  author: string;
+  config: {
+    cmd: string[] | null;
+    entrypoint: string[] | null;
+    env: string[] | null;
+    exposedPorts: string[];
+    workingDir: string;
+    user: string;
+    labels: Record<string, string> | null;
+  };
+  layers: { id: string; created: number; createdBy: string; size: number }[];
+}
+
+export interface VolumeSummary {
+  name: string;
+  driver: string;
+  mountpoint: string;
+  scope: string;
+  created: string | null;
+  labels: Record<string, string>;
+  composeProject: string | null;
+  anonymous: boolean;
+  containers: string[];
+}
+
+export interface DiskUsage {
+  images: { total: number; count: number };
+  containers: { total: number; count: number };
+  volumes: { total: number; count: number; sizes: Record<string, number> };
+  buildCache: { total: number; count: number };
+}
+
+export interface NetworkSummary {
+  id: string;
+  name: string;
+  driver: string;
+  scope: string;
+  internal: boolean;
+  subnets: string[];
+  composeProject: string | null;
+}

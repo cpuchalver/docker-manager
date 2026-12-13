@@ -12,6 +12,8 @@ import { ServerLayout } from './pages/server/ServerLayout';
 import { Overview } from './pages/server/Overview';
 import { Containers } from './pages/server/Containers';
 import { ContainerDetail } from './pages/server/ContainerDetail';
+import { Images } from './pages/server/Images';
+import { Volumes } from './pages/server/Volumes';
 import { Users } from './pages/Users';
 import { Audit } from './pages/Audit';
 import { Account } from './pages/Account';
@@ -48,6 +50,8 @@ createRoot(document.getElementById('root')!).render(
                 <Route index element={<Overview />} />
                 <Route path="containers" element={<Containers />} />
                 <Route path="containers/:cid" element={<ContainerDetail />} />
+                <Route path="images" element={<Images />} />
+                <Route path="volumes" element={<Volumes />} />
               </Route>
               <Route
                 path="/users"
