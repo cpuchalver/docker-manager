@@ -13,7 +13,7 @@ beforeAll(async () => {
   admin = await login(ctx.app, 'admin@example.com');
   viewer = await login(ctx.app, 'viewer@example.com');
 });
-afterAll(() => ctx.close());
+afterAll(() => ctx?.close());
 
 describe('servers: validation and access', () => {
   it('rejects invalid TLS material', async () => {

@@ -7,7 +7,7 @@ beforeAll(async () => {
   await createUser(ctx.db, 'admin@example.com', 'admin');
   await createUser(ctx.db, 'viewer@example.com', 'viewer');
 });
-afterAll(() => ctx.close());
+afterAll(() => ctx?.close());
 
 describe('auth', () => {
   it('rejects bad credentials without revealing which part is wrong', async () => {

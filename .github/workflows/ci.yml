@@ -7,16 +7,6 @@ on:
 jobs:
   test:
     runs-on: ubuntu-latest
-    services:
-      postgres:
-        image: postgres:17-alpine
-        env:
-          POSTGRES_USER: dm
-          POSTGRES_PASSWORD: dm
-          POSTGRES_DB: dm_test
-        ports: ['5432:5432']
-        options: >-
-          --health-cmd "pg_isready -U dm" --health-interval 5s --health-timeout 3s --health-retries 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -34,6 +24,11 @@ jobs:
             | sudo tee /etc/systemd/system/docker.service.d/tls.conf
           sudo systemctl daemon-reload && sudo systemctl restart docker
           docker --tlsverify --tlscacert=/tmp/dtls/client/ca.pem --tlscert=/tmp/dtls/client/cert.pem --tlskey=/tmp/dtls/client/key.pem -H tcp://localhost:2376 version
+      # Started after the Docker restart above, which would otherwise kill a service container.
+      - name: Start PostgreSQL
+        run: |
+          docker run -d --name pg -p 5432:5432 -e POSTGRES_USER=dm -e POSTGRES_PASSWORD=dm -e POSTGRES_DB=dm_test postgres:17-alpine
+          for i in $(seq 1 30); do docker exec pg pg_isready -U dm -d dm_test && break; sleep 1; done
       - run: npm test
         env:
           TEST_DATABASE_URL: postgres://dm:dm@localhost:5432/dm_test
