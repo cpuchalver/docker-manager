@@ -2,7 +2,9 @@
 
 Page de présentation publique du produit (nom provisoire : **Escale**).
 
-- Une seule page statique, sans dépendance ni étape de build : `index.html`, `favicon.svg` et les polices dans `fonts/`.
+- Pages statiques, sans dépendance ni étape de build : `index.html` (français), `en/index.html` (anglais, pour le lancement HN/Product Hunt), `favicon.svg` et les polices dans `fonts/`.
+- La version anglaise est générée à la main à partir de la française : toute modification de texte doit être reportée dans les deux fichiers.
+- Les boutons Installer et Copier émettent des événements (`install-nav`, `install-hero`, `install-footer`, `copy-compose`) vers `window.plausible` s'il est présent. Aucun outil d'audience n'est chargé tant qu'on n'en a pas choisi un.
 - Polices auto-hébergées (Space Grotesk, Inter, JetBrains Mono, licence SIL OFL) : aucun appel à Google Fonts, donc rien à déclarer côté RGPD.
 - Thème clair et sombre automatique (`prefers-color-scheme`), responsive jusqu'à 360 px, animation de l'aperçu coupée si `prefers-reduced-motion`.
 
@@ -23,4 +25,5 @@ Le workflow `.github/workflows/site.yml` publie le dossier `site/` sur GitHub Pa
 - Le nom « Escale » (titre, logo, textes, `favicon.svg`).
 - Le `docker-compose.yml` de la section Installation : image `ghcr.io/cpuchalver/escale`, port `8080` et variables `DATABASE_URL` / `SESSION_SECRET` sont à aligner sur l'application réelle.
 - Le lien GitHub du bas de page pointe vers un dépôt privé : à remplacer si le dépôt reste privé.
+- Ajouter l'inscription à la newsletter prévue par le plan de lancement, une fois l'outil choisi.
 - Ajouter une image Open Graph (`og:image`) et l'URL canonique une fois le domaine choisi.

@@ -10,6 +10,8 @@
 <meta property="og:title" content="Escale, tous vos serveurs Docker sur un seul écran">
 <meta property="og:description" content="Logs et métriques en temps réel, stacks Compose, images, volumes et rôles. Auto-hébergé, installé en une commande.">
 <meta name="theme-color" content="#1546d6">
+<link rel="alternate" hreflang="fr" href="./">
+<link rel="alternate" hreflang="en" href="en/">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/space-grotesk-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
@@ -58,8 +60,10 @@ nav{display:flex;align-items:center;gap:24px;min-height:64px;padding-inline:max(
 nav ul{display:flex;gap:4px;list-style:none;margin:0 0 0 auto;padding:0}
 nav ul a{display:block;padding:10px 12px;border-radius:8px;text-decoration:none;font-size:15px;font-weight:500;opacity:.9}
 nav ul a:hover{background:rgb(255 255 255/.12);opacity:1}
+nav .lang{padding:10px 8px;font-weight:600;font-size:15px;text-decoration:none;border-radius:8px}
+nav .lang:hover{background:rgb(255 255 255/.12)}
 nav .btn{min-height:42px;background:#fff;color:#0b1220;font-size:15px;padding:0 16px}
-@media(max-width:860px){nav ul{display:none}nav .btn{margin-left:auto}}
+@media(max-width:860px){nav ul{display:none}nav .lang{margin-left:auto}}
 
 /* hero */
 .hero{background:var(--blue);color:var(--blue-ink);padding-top:clamp(40px,6vw,80px);padding-bottom:0;overflow:hidden;position:relative}
@@ -252,6 +256,7 @@ footer a:hover{text-decoration:underline}
       <li><a href="#securite">Sécurité</a></li>
       <li><a href="#faq">FAQ</a></li>
     </ul>
+    <a class="lang" href="en/" hreflang="en" title="English version">EN</a>
     <a class="btn" href="#installation" data-event="install-nav">Installer</a>
   </nav>
 </header>
