@@ -409,7 +409,7 @@ footer a:hover{text-decoration:underline}
     </div>
     <div class="secu-grid">
       <div><h3>TLS mutuel</h3><p>Chaque hôte distant est joint sur le port 2376 avec vérification du certificat serveur et authentification par certificat client. Un script fourni génère les certificats.</p></div>
-      <div><h3>Secrets chiffrés</h3><p>Certificats et clés client sont chiffrés en AES-256-GCM avec votre clé, et jamais renvoyés par l'API.</p></div>
+      <div><h3>Secrets chiffrés</h3><p>Certificats, clés client et fichiers .env des stacks sont chiffrés en AES-256-GCM avec votre clé. Les certificats ne sont jamais renvoyés par l'API.</p></div>
       <div><h3>Droits vérifiés partout</h3><p>Chaque route de l'API déclare sa permission. Opérateurs et Lecteurs ne voient que les serveurs qui leur sont attribués.</p></div>
       <div><h3>Journal d'audit</h3><p>Connexions, échecs, changements de comptes et opérations sur les serveurs sont journalisés et consultables par les Admins.</p></div>
     </div>
@@ -524,12 +524,12 @@ done > .env</pre></div></li>
     logs: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9l3 3-3 3M12 15h5"/>'
   };
   const feats = [
-    ['live', 'Logs et métriques en direct', "CPU, mémoire, réseau et disque par conteneur et par hôte, rafraîchis en continu. Les logs défilent en temps réel, filtrables et consultables sans SSH."],
+    ['live', 'Logs et métriques en direct', "CPU, mémoire, réseau, disque et PIDs par conteneur et par hôte, avec une heure d'historique. Logs en direct, stdout et stderr séparés, filtrables et téléchargeables."],
     ['servers', 'Plusieurs serveurs, une vue', "Basculez d'un hôte à l'autre en un clic et repérez d'un coup d'œil celui qui chauffe ou dont un conteneur redémarre en boucle."],
-    ['stack', 'Stacks Docker Compose', "Collez ou modifiez un fichier Compose, déployez-le sur l'hôte choisi, puis mettez à jour, redémarrez ou supprimez la stack entière."],
-    ['box', 'Images et volumes', "Téléchargez, inspectez et supprimez les images. Repérez les volumes orphelins et l'espace qu'ils occupent avant de faire le ménage."],
+    ['stack', 'Stacks Docker Compose', "Éditez un fichier Compose validé à la saisie, déployez-le sur l'hôte choisi, puis mettez à jour ou revenez à une version précédente. Les projets Compose existants sont détectés."],
+    ['box', 'Images et volumes', "Pull avec progression, couches, nettoyage des images inutilisées. Pour chaque volume, sa taille et les conteneurs qui l'utilisent."],
     ['users', 'Rôles pour toute l’équipe', "Admin, Opérateur ou Lecteur : donnez l'accès aux développeurs et à l'astreinte sans leur confier les clés de toute l'infrastructure."],
-    ['logs', 'Actions sur les conteneurs', "Démarrer, arrêter, redémarrer, inspecter les variables et les ports : les gestes courants sont à portée de clic, avec confirmation pour les actions destructrices."]
+    ['logs', 'Actions sur les conteneurs', "Démarrer, arrêter, mettre en pause, redémarrer, supprimer, inspecter : les gestes courants sont à portée de clic, dans une liste filtrable."]
   ];
   document.getElementById('feats').innerHTML = feats.map(([i, t, d]) =>
     `<div class="feat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ico[i]}</svg><h3>${t}</h3><p>${d}</p></div>`).join('');
@@ -538,9 +538,10 @@ done > .env</pre></div></li>
     ['Voir conteneurs, logs et métriques', 1, 1, 1],
     ['Démarrer, arrêter, redémarrer', 1, 1, 0],
     ['Déployer et mettre à jour une stack', 1, 1, 0],
-    ['Gérer images et volumes', 1, 1, 0],
+    ['Pull d’images et création de volumes', 1, 1, 0],
+    ['Supprimer conteneurs, images, volumes, stacks', 1, 0, 0],
     ['Ajouter un serveur et ses certificats', 1, 0, 0],
-    ['Gérer les utilisateurs et les rôles', 1, 0, 0]
+    ['Gérer les utilisateurs, lire le journal d’audit', 1, 0, 0]
   ];
   const cell = v => `<td>${v ? '<i class="y" aria-label="Oui"></i>' : '<i class="n" aria-label="Non"></i>'}</td>`;
   document.getElementById('perm').innerHTML = perms.map(([a, ...r]) => `<tr><td>${a}</td>${r.map(cell).join('')}</tr>`).join('');
@@ -548,7 +549,8 @@ done > .env</pre></div></li>
   const faqs = [
     ['Faut-il installer un agent sur chaque serveur ?', "Non. Escale utilise l'API Docker native de chaque hôte. Il suffit de l'exposer en TLS sur le port 2376 avec des certificats client, comme le recommande la documentation Docker."],
     ['Quelle différence avec Portainer ?', "Escale vise un périmètre volontairement resserré : des hôtes Docker et Compose, une interface rapide centrée sur le temps réel, trois rôles simples. Pas de Kubernetes ni de Swarm pour l'instant."],
-    ['Où sont stockées mes données ?', "Dans la base PostgreSQL de votre installation. Escale ne contacte aucun service externe : ni télémétrie, ni compte en ligne."],
+    ['Où sont stockées mes données ?', "Dans la base PostgreSQL de votre installation, sur votre serveur. Aucun compte en ligne n'est nécessaire."],
+    ['Puis-je déployer n’importe quel fichier Compose ?', "Presque. Les stacks sont lancées avec docker compose sur l'hôte cible : les chemins de bind mount sont ceux de cet hôte, et build: comme env_file: ne sont pas pris en charge. Publiez vos images dans un registre ; les registres privés arrivent plus tard."],
     ['Combien de serveurs peut-on connecter ?', "Il n'y a pas de limite fixée dans l'application. Chaque hôte ajoute une connexion à l'API Docker ; la charge dépend surtout du nombre de conteneurs suivis en direct."],
     ['Est-ce prêt pour la production ?', "Pas encore. Escale est en développement actif : testez-le sur un environnement de recette et suivez l'avancement sur GitHub."]
   ];

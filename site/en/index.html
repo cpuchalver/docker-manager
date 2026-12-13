@@ -409,7 +409,7 @@ footer a:hover{text-decoration:underline}
     </div>
     <div class="secu-grid">
       <div><h3>Mutual TLS</h3><p>Each remote host is reached on port 2376, with server certificate verification and client certificate authentication. A bundled script generates the certificates.</p></div>
-      <div><h3>Encrypted secrets</h3><p>Client certificates and keys are encrypted with AES-256-GCM using your key, and never returned by the API.</p></div>
+      <div><h3>Encrypted secrets</h3><p>Client certificates, keys and stack .env files are encrypted with AES-256-GCM using your key. Certificates are never returned by the API.</p></div>
       <div><h3>Checked everywhere</h3><p>Every API route declares its permission. Operators and Viewers only see the servers assigned to them.</p></div>
       <div><h3>Audit log</h3><p>Sign-ins, failures, account changes and server operations are logged and available to Admins.</p></div>
     </div>
@@ -524,12 +524,12 @@ done > .env</pre></div></li>
     logs: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9l3 3-3 3M12 15h5"/>'
   };
   const feats = [
-    ['live', 'Live logs and metrics', "CPU, memory, network and disk per container and per host, updated continuously. Logs stream in real time, searchable without SSH."],
+    ['live', 'Live logs and metrics', "CPU, memory, network, disk and PIDs per container and per host, with one hour of history. Live logs, stdout and stderr split, filterable and downloadable."],
     ['servers', 'Many servers, one view', "Switch hosts in one click and spot at a glance the one running hot or with a container stuck in a restart loop."],
-    ['stack', 'Docker Compose stacks', "Paste or edit a Compose file, deploy it to the host you choose, then update, restart or remove the whole stack."],
-    ['box', 'Images and volumes', "Pull, inspect and remove images. Find orphaned volumes and the space they take before cleaning up."],
+    ['stack', 'Docker Compose stacks', "Edit a Compose file validated as you type, deploy it to the host you choose, then update it or roll back to an earlier version. Existing Compose projects are detected."],
+    ['box', 'Images and volumes', "Pull with progress, layers, cleanup of unused images. For each volume, its size and the containers using it."],
     ['users', 'Roles for the whole team', "Admin, Operator or Viewer: give developers and on-call engineers access without handing them the keys to everything."],
-    ['logs', 'Container actions', "Start, stop, restart, inspect environment variables and ports: everyday actions are one click away, with confirmation for destructive ones."]
+    ['logs', 'Container actions', "Start, stop, pause, restart, remove, inspect: everyday actions are one click away, in a filterable list."]
   ];
   document.getElementById('feats').innerHTML = feats.map(([i, t, d]) =>
     `<div class="feat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ico[i]}</svg><h3>${t}</h3><p>${d}</p></div>`).join('');
@@ -538,9 +538,10 @@ done > .env</pre></div></li>
     ['View containers, logs and metrics', 1, 1, 1],
     ['Start, stop, restart', 1, 1, 0],
     ['Deploy and update a stack', 1, 1, 0],
-    ['Manage images and volumes', 1, 1, 0],
+    ['Pull images and create volumes', 1, 1, 0],
+    ['Remove containers, images, volumes, stacks', 1, 0, 0],
     ['Add a server and its certificates', 1, 0, 0],
-    ['Manage users and roles', 1, 0, 0]
+    ['Manage users, read the audit log', 1, 0, 0]
   ];
   const cell = v => `<td>${v ? '<i class="y" aria-label="Yes"></i>' : '<i class="n" aria-label="No"></i>'}</td>`;
   document.getElementById('perm').innerHTML = perms.map(([a, ...r]) => `<tr><td>${a}</td>${r.map(cell).join('')}</tr>`).join('');
@@ -548,7 +549,8 @@ done > .env</pre></div></li>
   const faqs = [
     ['Do I need an agent on each server?', "No. Escale uses each host's native Docker API. Expose it over TLS on port 2376 with client certificates, as the Docker documentation recommends."],
     ['How is it different from Portainer?', "Escale keeps a deliberately narrow scope: Docker hosts and Compose, a fast interface built around real time, three simple roles. No Kubernetes or Swarm for now."],
-    ['Where is my data stored?', "In the PostgreSQL database of your installation. Escale contacts no outside service: no telemetry, no online account."],
+    ['Where is my data stored?', "In the PostgreSQL database of your installation, on your server. No online account is needed."],
+    ['Can I deploy any Compose file?', "Almost. Stacks run with docker compose against the target host: bind mount paths are that host's paths, and build: and env_file: are not supported. Push your images to a registry; private registries come later."],
     ['How many servers can I connect?', "The app sets no fixed limit. Each host adds one Docker API connection; load depends mostly on how many containers are followed live."],
     ['Is it production ready?', "Not yet. Escale is in active development: try it on a staging environment and follow progress on GitHub."]
   ];
