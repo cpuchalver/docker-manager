@@ -28,3 +28,14 @@ export function dateTime(iso: string | null | undefined): string {
 }
 
 export const ROLE_LABELS = { admin: 'Administrateur', operator: 'Opérateur', viewer: 'Lecteur' } as const;
+
+export const percent = (v: number, digits = 1) => `${v.toFixed(v >= 100 ? 0 : digits)} %`;
+export const rateBytes = (v: number) => `${bytes(v)}/s`;
+
+export function shortId(id: string) {
+  return id.replace(/^sha256:/, '').slice(0, 12);
+}
+
+export function dateFromUnix(ms: number) {
+  return new Date(ms).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' });
+}

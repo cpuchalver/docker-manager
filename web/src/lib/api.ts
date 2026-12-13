@@ -94,3 +94,95 @@ export interface AuditEntry {
   details: Record<string, unknown>;
   ip: string | null;
 }
+
+export interface ContainerSummary {
+  id: string;
+  name: string;
+  image: string;
+  imageId: string;
+  command: string;
+  created: number;
+  state: 'created' | 'running' | 'paused' | 'restarting' | 'removing' | 'exited' | 'dead';
+  status: string;
+  ports: { ip?: string; private: number; public?: number; type: string }[];
+  composeProject: string | null;
+  composeService: string | null;
+  networks: string[];
+  mounts: { type: string; name: string | null; source: string; destination: string }[];
+}
+
+export interface ContainerDetail {
+  id: string;
+  name: string;
+  image: string;
+  imageId: string;
+  created: string;
+  state: { Status: string; Running: boolean; Paused: boolean; Restarting: boolean; StartedAt: string; FinishedAt: string; ExitCode: number; OOMKilled: boolean; Error: string };
+  restartCount: number;
+  tty: boolean;
+  cmd: string[] | null;
+  entrypoint: string[] | string | null;
+  workingDir: string;
+  env: string[] | null;
+  labels: Record<string, string>;
+  restartPolicy: { Name: string; MaximumRetryCount: number };
+  memoryLimit: number;
+  nanoCpus: number;
+  ports: Record<string, { HostIp: string; HostPort: string }[] | null>;
+  networks: Record<string, { ip: string; gateway: string; aliases: string[] | null }>;
+  mounts: { Type: string; Name?: string; Source: string; Destination: string; RW: boolean }[];
+  healthcheck: { Status: string; FailingStreak: number } | null;
+}
+
+export interface LogLine {
+  stream: 'stdout' | 'stderr';
+  ts: string | null;
+  text: string;
+}
+
+export interface ServerSample {
+  t: number;
+  cpu: number;
+  mem: number;
+  running: number;
+}
+
+export interface ContainerSample {
+  t: number;
+  cpu: number;
+  mem: number;
+  netRx: number;
+  netTx: number;
+}
+
+export interface ContainerLatest {
+  id: string;
+  name: string;
+  t: number;
+  cpuPercent: number;
+  onlineCpus: number;
+  memUsage: number;
+  memLimit: number;
+  netRxRate: number;
+  netTxRate: number;
+  pids: number;
+}
+
+export interface ServerMetrics {
+  intervalMs: number;
+  memTotal: number | null;
+  ncpu: number | null;
+  samples: ServerSample[];
+  containers: ContainerLatest[];
+}
+
+export interface LiveStats extends ContainerLatest {
+  blkReadRate: number;
+  blkWriteRate: number;
+}
+
+/** ws:// or wss:// URL for an API path on the current origin. */
+export function wsUrl(path: string): string {
+  const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+  return `${proto}//${location.host}/api${path}`;
+}

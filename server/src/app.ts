@@ -19,6 +19,8 @@ import serverRoutes from './modules/servers/routes.js';
 import auditRoutes from './modules/audit/routes.js';
 import { DockerRegistry } from './modules/servers/docker.js';
 import { HealthMonitor } from './modules/servers/health.js';
+import { MetricsCollector } from './modules/metrics/collector.js';
+import containerRoutes from './modules/containers/routes.js';
 
 declare module 'fastify' {
   interface FastifyInstance {
@@ -27,6 +29,7 @@ declare module 'fastify' {
     secrets: SecretBox;
     dockers: DockerRegistry;
     health: HealthMonitor;
+    metrics: MetricsCollector;
   }
 }
 
@@ -52,7 +55,9 @@ export async function buildApp(config: Config, opts: BuildOptions = {}): Promise
   app.decorate('db', db);
   app.decorate('secrets', secrets);
   app.decorate('dockers', dockers);
+  const metrics = new MetricsCollector(db, dockers, app.log, config.METRICS_INTERVAL_SECONDS * 1000);
   app.decorate('health', health);
+  app.decorate('metrics', metrics);
 
   await migrate(db, (m) => app.log.info(m));
   await bootstrapAdmin(app);
@@ -82,6 +87,7 @@ export async function buildApp(config: Config, opts: BuildOptions = {}): Promise
       await api.register(userRoutes);
       await api.register(serverRoutes);
       await api.register(auditRoutes);
+      await api.register(containerRoutes);
       api.setNotFoundHandler((_req, reply) => reply.code(404).send({ error: 'not_found', message: 'Not found' }));
     },
     { prefix: '/api' },
@@ -97,9 +103,13 @@ export async function buildApp(config: Config, opts: BuildOptions = {}): Promise
     });
   }
 
-  if (opts.startBackground) health.start();
+  if (opts.startBackground) {
+    health.start();
+    metrics.start();
+  }
   app.addHook('onClose', async () => {
     health.stop();
+    metrics.stop();
     if (!opts.db) await db.end();
   });
 

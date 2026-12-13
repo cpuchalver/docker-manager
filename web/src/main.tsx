@@ -8,7 +8,10 @@ import { Layout } from './components/Layout';
 import { Spinner } from './components/ui';
 import { Login } from './pages/Login';
 import { Servers } from './pages/Servers';
-import { ServerDetail } from './pages/ServerDetail';
+import { ServerLayout } from './pages/server/ServerLayout';
+import { Overview } from './pages/server/Overview';
+import { Containers } from './pages/server/Containers';
+import { ContainerDetail } from './pages/server/ContainerDetail';
 import { Users } from './pages/Users';
 import { Audit } from './pages/Audit';
 import { Account } from './pages/Account';
@@ -41,7 +44,11 @@ createRoot(document.getElementById('root')!).render(
               }
             >
               <Route path="/servers" element={<Servers />} />
-              <Route path="/servers/:id" element={<ServerDetail />} />
+              <Route path="/servers/:id" element={<ServerLayout />}>
+                <Route index element={<Overview />} />
+                <Route path="containers" element={<Containers />} />
+                <Route path="containers/:cid" element={<ContainerDetail />} />
+              </Route>
               <Route
                 path="/users"
                 element={
