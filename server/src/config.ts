@@ -18,6 +18,8 @@ const schema = z.object({
   ADMIN_PASSWORD: z.string().min(12).optional(),
   /** Path of a Docker socket mounted into this container, offered as the "local" engine. */
   LOCAL_DOCKER_SOCKET: z.string().optional(),
+  /** docker CLI (with the compose plugin) used to deploy stacks. */
+  DOCKER_BIN: z.string().default('docker'),
   /** How often container metrics are sampled for the history charts. */
   METRICS_INTERVAL_SECONDS: z.coerce.number().int().min(5).max(300).default(15),
   /** Directory of the built frontend, served in production. */

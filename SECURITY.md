@@ -16,6 +16,8 @@ Il doit être traité comme un composant d’infrastructure sensible.
   de rôle ou une désactivation révoque toutes les sessions de l’utilisateur.
 - **Mots de passe** : bcrypt (coût 12), 12 caractères minimum, limitation de débit sur la connexion.
 - **Autorisations** : chaque route déclare sa permission ; les non-administrateurs ne voient que leurs serveurs attribués.
+- **Stacks Compose** : le `.env` est chiffré comme les certificats ; `docker compose` tourne avec un environnement minimal
+  dans un répertoire temporaire supprimé après usage. Déployer une stack équivaut à un accès root à l’hôte ciblé.
 - **Audit** : connexions, échecs, changements de comptes et opérations sur les serveurs sont journalisés.
 
 ## Recommandations de déploiement

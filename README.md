@@ -4,7 +4,16 @@ Tableau de bord web pour administrer plusieurs moteurs Docker distants, joints p
 Suivi des conteneurs, logs et métriques, gestion des images et volumes, déploiement de stacks Compose,
 le tout avec des rôles et un journal d’audit.
 
-> État : étape 1 sur 4 livrée (comptes, rôles, serveurs TLS, audit). Voir [la feuille de route](#feuille-de-route).
+## Fonctionnalités
+
+- **Multi-serveurs** : moteurs Docker distants en TLS mutuel, plus le moteur local (socket monté) en option.
+- **Conteneurs** : liste filtrable, démarrage, arrêt, pause, redémarrage, suppression, inspection.
+- **Logs en direct** : flux WebSocket, stdout/stderr séparés, filtre, téléchargement.
+- **Métriques** : CPU, mémoire, réseau, disque et PIDs en direct, historique d’une heure par serveur et par conteneur.
+- **Images** : pull avec progression, couches, nettoyage des images orphelines ou inutilisées.
+- **Volumes et réseaux** : taille, conteneurs qui les utilisent, création, suppression, nettoyage.
+- **Stacks Compose** : éditeur avec validation, `.env` chiffré, déploiement, pull, redémarrage, historique de chaque version et retour arrière, découverte des projets Compose existants.
+- **Sécurité** : trois rôles, accès par serveur, certificats et `.env` chiffrés, journal d’audit de toutes les actions sensibles.
 
 ## Démarrage rapide
 
@@ -77,9 +86,22 @@ TEST_DOCKER_TLS_DIR=./certs/client TEST_DOCKER_HOST=localhost npm test
 
 Architecture détaillée : [docs/architecture.md](docs/architecture.md).
 
-## Feuille de route
+## Variables d’environnement
 
-1. ✅ Fondations : comptes, rôles, serveurs TLS chiffrés, audit, image Docker
-2. Logs en direct, métriques et performances des conteneurs
-3. Gestion des images et volumes
-4. Stacks Compose : édition, déploiement, historique
+| Variable | Obligatoire | Rôle |
+|---|:-:|---|
+| `DATABASE_URL` | ✓ | Connexion PostgreSQL |
+| `SESSION_SECRET` | ✓ | Signature des sessions (32 caractères minimum) |
+| `ENCRYPTION_KEY` | ✓ | Chiffrement des certificats et `.env` (64 caractères hexadécimaux). À sauvegarder. |
+| `COOKIE_SECURE` | | `false` uniquement en HTTP simple (défaut `true`) |
+| `PORT` | | Port d’écoute (défaut `8080`) |
+| `LOCAL_DOCKER_SOCKET` | | Chemin du socket Docker monté, pour gérer le moteur local |
+| `ADMIN_EMAIL`, `ADMIN_PASSWORD` | | Crée l’admin au premier démarrage sans passer par l’interface |
+| `METRICS_INTERVAL_SECONDS` | | Fréquence de collecte des métriques (défaut `15`) |
+
+## Stacks Compose : limites
+
+Docker Manager exécute `docker compose` avec la cible `DOCKER_HOST` du serveur choisi. Conséquences :
+les chemins de bind mount sont ceux du serveur Docker, `build:` et `env_file:` ne sont pas pris en charge
+(publiez vos images dans un registre), et les registres privés ne sont pas encore gérés.
+Le déploiement d’une stack donne de fait un accès root à l’hôte : réservez le rôle Opérateur aux personnes de confiance.

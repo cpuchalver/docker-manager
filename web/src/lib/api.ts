@@ -28,6 +28,7 @@ export const api = {
   get: <T>(p: string) => request<T>('GET', p),
   post: <T>(p: string, b?: unknown) => request<T>('POST', p, b ?? {}),
   patch: <T>(p: string, b: unknown) => request<T>('PATCH', p, b),
+  put: <T>(p: string, b: unknown) => request<T>('PUT', p, b),
   del: <T = void>(p: string) => request<T>('DELETE', p),
 };
 
@@ -117,7 +118,17 @@ export interface ContainerDetail {
   image: string;
   imageId: string;
   created: string;
-  state: { Status: string; Running: boolean; Paused: boolean; Restarting: boolean; StartedAt: string; FinishedAt: string; ExitCode: number; OOMKilled: boolean; Error: string };
+  state: {
+    Status: string;
+    Running: boolean;
+    Paused: boolean;
+    Restarting: boolean;
+    StartedAt: string;
+    FinishedAt: string;
+    ExitCode: number;
+    OOMKilled: boolean;
+    Error: string;
+  };
   restartCount: number;
   tty: boolean;
   cmd: string[] | null;
@@ -245,4 +256,42 @@ export interface NetworkSummary {
   internal: boolean;
   subnets: string[];
   composeProject: string | null;
+}
+
+export type OpStatus = 'running' | 'success' | 'failed';
+
+export interface StackSummary {
+  name: string;
+  managed: boolean;
+  lastStatus: 'never' | OpStatus | null;
+  lastAction?: string | null;
+  lastOperationAt?: string | null;
+  running: number;
+  total: number;
+  services: string[];
+}
+
+export interface StackOperation {
+  id: string;
+  action: string;
+  status: OpStatus;
+  exitCode: number | null;
+  userEmail: string | null;
+  startedAt: string;
+  finishedAt: string | null;
+  output?: string;
+  compose?: string;
+}
+
+export interface StackDetail {
+  name: string;
+  managed: boolean;
+  compose: string | null;
+  env: string | null;
+  lastStatus: 'never' | OpStatus | null;
+  lastAction: string | null;
+  busy: boolean;
+  updatedAt: string | null;
+  containers: ContainerSummary[];
+  operations: StackOperation[];
 }
