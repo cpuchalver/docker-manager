@@ -23,7 +23,8 @@ Le workflow `.github/workflows/site.yml` publie le dossier `site/` sur GitHub Pa
 ## À mettre à jour quand le produit avance
 
 - Le nom « Escale » (titre, logo, textes, `favicon.svg`).
-- Le `docker-compose.yml` de la section Installation : image `ghcr.io/cpuchalver/escale`, port `8080` et variables `DATABASE_URL` / `SESSION_SECRET` sont à aligner sur l'application réelle.
+- Le `docker-compose.yml` de la section Installation reprend celui de la racine du dépôt (sans la ligne `build`) : à resynchroniser s'il change, dans les deux langues.
+- Les arguments de la section Sécurité viennent de `SECURITY.md` : ne rien y affirmer qui n'y figure pas.
 - Le lien GitHub du bas de page pointe vers un dépôt privé : à remplacer si le dépôt reste privé.
 - Newsletter : le formulaire (FR et EN) poste vers Buttondown avec le compte `escale` supposé (`action="https://buttondown.com/api/emails/embed-subscribe/escale"`) et un tag `site-fr` / `site-en`. Remplacer `escale` par le vrai nom d'utilisateur Buttondown dans les deux fichiers une fois le compte créé. L'envoi émet l'événement `newsletter`.
 - Ajouter une image Open Graph (`og:image`) et l'URL canonique une fois le domaine choisi.

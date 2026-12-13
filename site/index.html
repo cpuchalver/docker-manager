@@ -195,11 +195,14 @@ nav .btn{min-height:42px;background:#fff;color:#0b1220;font-size:15px;padding:0 
 .inst li{counter-increment:s;display:grid;grid-template-columns:36px minmax(0,1fr);gap:14px;align-items:start}
 .inst li::before{content:counter(s);display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--blue);color:#fff;font:600 15px/1 var(--head)}
 .inst li p{color:var(--soft);padding-top:4px}
-.inst li code{font-size:14px;color:var(--ink);background:var(--mist);padding:2px 6px;border-radius:5px}
+.inst li>*{min-width:0}
+.inst li code{white-space:nowrap;font-size:14px;color:var(--ink);background:var(--mist);padding:2px 6px;border-radius:5px}
 .code{background:var(--app);color:var(--app-ink);border-radius:14px;overflow:hidden}
 .code-h{display:flex;align-items:center;justify-content:space-between;padding:8px 8px 8px 18px;border-bottom:1px solid var(--app-line);font-family:var(--mono);font-size:13px;color:var(--app-soft)}
 .code button{min-height:40px;padding:0 16px;border-radius:8px;border:1px solid var(--app-line);background:var(--app2);color:#fff;font:600 14px/1 Inter,sans-serif;cursor:pointer}
 .code button:hover{border-color:#4f7cff}
+.code.mini{margin-top:12px;font-size:13px;grid-column:2}
+.code.mini pre{padding:14px 16px}
 .code pre{margin:0;padding:18px;font-size:13.5px;line-height:1.65;overflow-x:auto}
 .k{color:#7aa2ff}.s{color:#9ee6b3}.c{color:#64748b}
 
@@ -376,7 +379,7 @@ footer a:hover{text-decoration:underline}
       </div>
     </div>
     <div class="steps">
-      <div><b>Installez Escale</b><p>Un fichier docker compose avec l'application et sa base PostgreSQL. Rien d'autre à installer.</p></div>
+      <div><b>Installez Escale</b><p>Un fichier docker compose avec l'application et sa base PostgreSQL, trois secrets à générer. Rien d'autre à installer.</p></div>
       <div><b>Ajoutez vos serveurs</b><p>Collez l'adresse de l'hôte et ses certificats client TLS, ou utilisez le socket Docker local.</p></div>
       <div><b>Invitez votre équipe</b><p>Attribuez à chacun le rôle Admin, Opérateur ou Lecteur selon ce qu'il doit pouvoir faire.</p></div>
     </div>
@@ -387,7 +390,7 @@ footer a:hover{text-decoration:underline}
   <div class="wrap">
     <div>
       <h2>Chacun voit ce qu'il doit voir, et touche ce qu'il doit toucher.</h2>
-      <p class="lead">Trois rôles couvrent la plupart des équipes. Les droits sont vérifiés côté serveur sur chaque appel d'API et chaque flux temps réel, pas seulement masqués dans l'interface.</p>
+      <p class="lead">Trois rôles couvrent la plupart des équipes. Les droits sont vérifiés côté serveur sur chaque appel d'API, pas seulement masqués dans l'interface.</p>
     </div>
     <div class="scroll">
       <table class="perm">
@@ -405,10 +408,10 @@ footer a:hover{text-decoration:underline}
       <p class="lead">L'API Docker donne un contrôle total sur un hôte. Escale est conçu pour ne jamais l'exposer en clair ni la confier à un service tiers.</p>
     </div>
     <div class="secu-grid">
-      <div><h3>TLS mutuel</h3><p>Chaque hôte distant est joint sur le port 2376 avec vérification du certificat serveur et authentification par certificat client.</p></div>
-      <div><h3>Auto-hébergé</h3><p>Escale tourne sur votre infrastructure. Aucune donnée, aucun log ni identifiant ne transite par un service externe.</p></div>
-      <div><h3>Droits vérifiés partout</h3><p>Le rôle de l'utilisateur est contrôlé à chaque requête et à chaque abonnement WebSocket, y compris pour les logs.</p></div>
-      <div><h3>Socket en lecture seule</h3><p>Pour l'hôte local, le socket Docker peut être monté en lecture seule si vous souhaitez un usage en simple supervision.</p></div>
+      <div><h3>TLS mutuel</h3><p>Chaque hôte distant est joint sur le port 2376 avec vérification du certificat serveur et authentification par certificat client. Un script fourni génère les certificats.</p></div>
+      <div><h3>Secrets chiffrés</h3><p>Certificats et clés client sont chiffrés en AES-256-GCM avec votre clé, et jamais renvoyés par l'API.</p></div>
+      <div><h3>Droits vérifiés partout</h3><p>Chaque route de l'API déclare sa permission. Opérateurs et Lecteurs ne voient que les serveurs qui leur sont attribués.</p></div>
+      <div><h3>Journal d'audit</h3><p>Connexions, échecs, changements de comptes et opérations sur les serveurs sont journalisés et consultables par les Admins.</p></div>
     </div>
   </div>
 </section>
@@ -419,39 +422,50 @@ footer a:hover{text-decoration:underline}
       <h2>Installé en deux minutes.</h2>
       <p class="lead">Escale se déploie comme n'importe quelle stack Compose, sur un serveur qui a accès à vos hôtes Docker.</p>
       <ol>
-        <li><p>Copiez le fichier ci-contre dans <code>docker-compose.yml</code> et changez les mots de passe.</p></li>
-        <li><p>Lancez <code>docker compose up -d</code>.</p></li>
-        <li><p>Ouvrez <code>http://votre-serveur:8080</code> et créez le premier compte Admin.</p></li>
+        <li><p>Enregistrez le fichier ci-contre sous <code>docker-compose.yml</code>.</p></li>
+        <li><p>Générez les secrets dans <code>.env</code>, puis sauvegardez <code>ENCRYPTION_KEY</code> : elle chiffre les certificats de vos serveurs.</p>
+          <div class="code mini"><div class="code-h"><span>terminal</span><button type="button" id="copy-env">Copier</button></div><pre id="env">for v in POSTGRES_PASSWORD SESSION_SECRET ENCRYPTION_KEY; do
+  echo "$v=$(openssl rand -hex 32)"
+done > .env</pre></div></li>
+        <li><p>Lancez <code>docker compose up -d</code>, ouvrez <code>http://votre-serveur:8080</code> et créez le premier compte Admin. Sans reverse proxy HTTPS, ajoutez <code>COOKIE_SECURE=false</code> au fichier <code>.env</code>.</p></li>
       </ol>
     </div>
     <div class="code">
       <div class="code-h"><span>docker-compose.yml</span><button type="button" id="copy">Copier</button></div>
 <pre id="compose"><span class="k">services:</span>
-  <span class="k">escale:</span>
-    <span class="k">image:</span> <span class="s">ghcr.io/cpuchalver/escale:latest</span>
-    <span class="k">ports:</span>
-      - <span class="s">"8080:8080"</span>
-    <span class="k">environment:</span>
-      <span class="k">DATABASE_URL:</span> <span class="s">postgres://escale:changez-moi@db:5432/escale</span>
-      <span class="k">SESSION_SECRET:</span> <span class="s">changez-moi-aussi</span>
-    <span class="k">volumes:</span>
-      <span class="c"># optionnel : gérer aussi l'hôte local</span>
-      - <span class="s">/var/run/docker.sock:/var/run/docker.sock</span>
-    <span class="k">depends_on:</span> [db]
+  <span class="k">app:</span>
+    <span class="k">image:</span> <span class="s">ghcr.io/cpuchalver/docker-manager:latest</span>
     <span class="k">restart:</span> <span class="s">unless-stopped</span>
+    <span class="k">ports:</span>
+      - <span class="s">"${PORT:-8080}:8080"</span>
+    <span class="k">environment:</span>
+      <span class="k">DATABASE_URL:</span> <span class="s">postgres://dm:${POSTGRES_PASSWORD}@db:5432/dm</span>
+      <span class="k">SESSION_SECRET:</span> <span class="s">${SESSION_SECRET}</span>
+      <span class="k">ENCRYPTION_KEY:</span> <span class="s">${ENCRYPTION_KEY}</span>
+      <span class="k">COOKIE_SECURE:</span> <span class="s">${COOKIE_SECURE:-true}</span>
+      <span class="c"># optionnel : gérer aussi l'hôte local</span>
+      <span class="c"># LOCAL_DOCKER_SOCKET: /var/run/docker.sock</span>
+    <span class="c"># volumes:</span>
+    <span class="c">#   - /var/run/docker.sock:/var/run/docker.sock</span>
+    <span class="k">depends_on:</span>
+      <span class="k">db:</span>
+        <span class="k">condition:</span> <span class="s">service_healthy</span>
 
   <span class="k">db:</span>
-    <span class="k">image:</span> <span class="s">postgres:17</span>
-    <span class="k">environment:</span>
-      <span class="k">POSTGRES_USER:</span> <span class="s">escale</span>
-      <span class="k">POSTGRES_PASSWORD:</span> <span class="s">changez-moi</span>
-      <span class="k">POSTGRES_DB:</span> <span class="s">escale</span>
-    <span class="k">volumes:</span>
-      - <span class="s">escale-db:/var/lib/postgresql/data</span>
+    <span class="k">image:</span> <span class="s">postgres:17-alpine</span>
     <span class="k">restart:</span> <span class="s">unless-stopped</span>
+    <span class="k">environment:</span>
+      <span class="k">POSTGRES_USER:</span> <span class="s">dm</span>
+      <span class="k">POSTGRES_PASSWORD:</span> <span class="s">${POSTGRES_PASSWORD}</span>
+      <span class="k">POSTGRES_DB:</span> <span class="s">dm</span>
+    <span class="k">volumes:</span>
+      - <span class="s">db-data:/var/lib/postgresql/data</span>
+    <span class="k">healthcheck:</span>
+      <span class="k">test:</span> [<span class="s">"CMD-SHELL"</span>, <span class="s">"pg_isready -U dm -d dm"</span>]
+      <span class="k">interval:</span> <span class="s">5s</span>
 
 <span class="k">volumes:</span>
-  <span class="k">escale-db:</span></pre>
+  <span class="k">db-data:</span></pre>
     </div>
   </div>
 </section>
@@ -546,17 +560,21 @@ footer a:hover{text-decoration:underline}
   document.getElementById('news').addEventListener('submit', () => track('newsletter'));
   document.querySelectorAll('[data-event]').forEach(a => a.addEventListener('click', () => track(a.dataset.event)));
 
-  const btn = document.getElementById('copy');
-  btn.addEventListener('click', async () => {
-    try {
-      await navigator.clipboard.writeText(document.getElementById('compose').textContent);
-      track('copy-compose');
-      btn.textContent = 'Copié';
-    } catch (e) {
-      btn.textContent = 'Copie impossible';
-    }
-    setTimeout(() => { btn.textContent = 'Copier'; }, 2000);
-  });
+  const copy = (bid, pid, ev) => {
+    const btn = document.getElementById(bid);
+    btn.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(document.getElementById(pid).textContent);
+        btn.textContent = 'Copié';
+        track(ev);
+      } catch (e) {
+        btn.textContent = 'Copie impossible';
+      }
+      setTimeout(() => { btn.textContent = 'Copier'; }, 2000);
+    });
+  };
+  copy('copy', 'compose', 'copy-compose');
+  copy('copy-env', 'env', 'copy-env');
 
   // Petite animation de démonstration dans l'aperçu
   const pts = [30, 34, 28, 40, 36, 44, 38, 42, 35, 39, 37, 41];

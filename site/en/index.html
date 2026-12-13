@@ -195,11 +195,14 @@ nav .btn{min-height:42px;background:#fff;color:#0b1220;font-size:15px;padding:0 
 .inst li{counter-increment:s;display:grid;grid-template-columns:36px minmax(0,1fr);gap:14px;align-items:start}
 .inst li::before{content:counter(s);display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--blue);color:#fff;font:600 15px/1 var(--head)}
 .inst li p{color:var(--soft);padding-top:4px}
-.inst li code{font-size:14px;color:var(--ink);background:var(--mist);padding:2px 6px;border-radius:5px}
+.inst li>*{min-width:0}
+.inst li code{white-space:nowrap;font-size:14px;color:var(--ink);background:var(--mist);padding:2px 6px;border-radius:5px}
 .code{background:var(--app);color:var(--app-ink);border-radius:14px;overflow:hidden}
 .code-h{display:flex;align-items:center;justify-content:space-between;padding:8px 8px 8px 18px;border-bottom:1px solid var(--app-line);font-family:var(--mono);font-size:13px;color:var(--app-soft)}
 .code button{min-height:40px;padding:0 16px;border-radius:8px;border:1px solid var(--app-line);background:var(--app2);color:#fff;font:600 14px/1 Inter,sans-serif;cursor:pointer}
 .code button:hover{border-color:#4f7cff}
+.code.mini{margin-top:12px;font-size:13px;grid-column:2}
+.code.mini pre{padding:14px 16px}
 .code pre{margin:0;padding:18px;font-size:13.5px;line-height:1.65;overflow-x:auto}
 .k{color:#7aa2ff}.s{color:#9ee6b3}.c{color:#64748b}
 
@@ -376,7 +379,7 @@ footer a:hover{text-decoration:underline}
       </div>
     </div>
     <div class="steps">
-      <div><b>Install Escale</b><p>One docker compose file with the app and its PostgreSQL database. Nothing else to install.</p></div>
+      <div><b>Install Escale</b><p>One docker compose file with the app and its PostgreSQL database, three secrets to generate. Nothing else to install.</p></div>
       <div><b>Add your servers</b><p>Paste the host address and its TLS client certificates, or use the local Docker socket.</p></div>
       <div><b>Invite your team</b><p>Give everyone the Admin, Operator or Viewer role depending on what they need to do.</p></div>
     </div>
@@ -387,7 +390,7 @@ footer a:hover{text-decoration:underline}
   <div class="wrap">
     <div>
       <h2>Everyone sees what they need, and touches only what they should.</h2>
-      <p class="lead">Three roles cover most teams. Permissions are checked on the server for every API call and every real-time stream, not just hidden in the interface.</p>
+      <p class="lead">Three roles cover most teams. Permissions are checked on the server for every API call, not just hidden in the interface.</p>
     </div>
     <div class="scroll">
       <table class="perm">
@@ -405,10 +408,10 @@ footer a:hover{text-decoration:underline}
       <p class="lead">The Docker API gives full control over a host. Escale is built never to expose it unencrypted or hand it to a third party.</p>
     </div>
     <div class="secu-grid">
-      <div><h3>Mutual TLS</h3><p>Each remote host is reached on port 2376, with server certificate verification and client certificate authentication.</p></div>
-      <div><h3>Self-hosted</h3><p>Escale runs on your infrastructure. No data, logs or credentials ever go through an outside service.</p></div>
-      <div><h3>Checked everywhere</h3><p>The user's role is checked on every request and every WebSocket subscription, logs included.</p></div>
-      <div><h3>Read-only socket</h3><p>For the local host, the Docker socket can be mounted read-only if you only want monitoring.</p></div>
+      <div><h3>Mutual TLS</h3><p>Each remote host is reached on port 2376, with server certificate verification and client certificate authentication. A bundled script generates the certificates.</p></div>
+      <div><h3>Encrypted secrets</h3><p>Client certificates and keys are encrypted with AES-256-GCM using your key, and never returned by the API.</p></div>
+      <div><h3>Checked everywhere</h3><p>Every API route declares its permission. Operators and Viewers only see the servers assigned to them.</p></div>
+      <div><h3>Audit log</h3><p>Sign-ins, failures, account changes and server operations are logged and available to Admins.</p></div>
     </div>
   </div>
 </section>
@@ -419,39 +422,50 @@ footer a:hover{text-decoration:underline}
       <h2>Up and running in two minutes.</h2>
       <p class="lead">Escale deploys like any Compose stack, on a server that can reach your Docker hosts.</p>
       <ol>
-        <li><p>Save this file as <code>docker-compose.yml</code> and change the passwords.</p></li>
-        <li><p>Run <code>docker compose up -d</code>.</p></li>
-        <li><p>Open <code>http://your-server:8080</code> and create the first Admin account.</p></li>
+        <li><p>Save this file as <code>docker-compose.yml</code>.</p></li>
+        <li><p>Generate the secrets into <code>.env</code>, then back up <code>ENCRYPTION_KEY</code>: it encrypts your servers' certificates.</p>
+          <div class="code mini"><div class="code-h"><span>terminal</span><button type="button" id="copy-env">Copy</button></div><pre id="env">for v in POSTGRES_PASSWORD SESSION_SECRET ENCRYPTION_KEY; do
+  echo "$v=$(openssl rand -hex 32)"
+done > .env</pre></div></li>
+        <li><p>Run <code>docker compose up -d</code>, open <code>http://your-server:8080</code> and create the first Admin account. Without an HTTPS reverse proxy, add <code>COOKIE_SECURE=false</code> to <code>.env</code>.</p></li>
       </ol>
     </div>
     <div class="code">
       <div class="code-h"><span>docker-compose.yml</span><button type="button" id="copy">Copy</button></div>
 <pre id="compose"><span class="k">services:</span>
-  <span class="k">escale:</span>
-    <span class="k">image:</span> <span class="s">ghcr.io/cpuchalver/escale:latest</span>
-    <span class="k">ports:</span>
-      - <span class="s">"8080:8080"</span>
-    <span class="k">environment:</span>
-      <span class="k">DATABASE_URL:</span> <span class="s">postgres://escale:change-me@db:5432/escale</span>
-      <span class="k">SESSION_SECRET:</span> <span class="s">change-me-too</span>
-    <span class="k">volumes:</span>
-      <span class="c"># optional: also manage the local host</span>
-      - <span class="s">/var/run/docker.sock:/var/run/docker.sock</span>
-    <span class="k">depends_on:</span> [db]
+  <span class="k">app:</span>
+    <span class="k">image:</span> <span class="s">ghcr.io/cpuchalver/docker-manager:latest</span>
     <span class="k">restart:</span> <span class="s">unless-stopped</span>
+    <span class="k">ports:</span>
+      - <span class="s">"${PORT:-8080}:8080"</span>
+    <span class="k">environment:</span>
+      <span class="k">DATABASE_URL:</span> <span class="s">postgres://dm:${POSTGRES_PASSWORD}@db:5432/dm</span>
+      <span class="k">SESSION_SECRET:</span> <span class="s">${SESSION_SECRET}</span>
+      <span class="k">ENCRYPTION_KEY:</span> <span class="s">${ENCRYPTION_KEY}</span>
+      <span class="k">COOKIE_SECURE:</span> <span class="s">${COOKIE_SECURE:-true}</span>
+      <span class="c"># optional: also manage the local host</span>
+      <span class="c"># LOCAL_DOCKER_SOCKET: /var/run/docker.sock</span>
+    <span class="c"># volumes:</span>
+    <span class="c">#   - /var/run/docker.sock:/var/run/docker.sock</span>
+    <span class="k">depends_on:</span>
+      <span class="k">db:</span>
+        <span class="k">condition:</span> <span class="s">service_healthy</span>
 
   <span class="k">db:</span>
-    <span class="k">image:</span> <span class="s">postgres:17</span>
-    <span class="k">environment:</span>
-      <span class="k">POSTGRES_USER:</span> <span class="s">escale</span>
-      <span class="k">POSTGRES_PASSWORD:</span> <span class="s">change-me</span>
-      <span class="k">POSTGRES_DB:</span> <span class="s">escale</span>
-    <span class="k">volumes:</span>
-      - <span class="s">escale-db:/var/lib/postgresql/data</span>
+    <span class="k">image:</span> <span class="s">postgres:17-alpine</span>
     <span class="k">restart:</span> <span class="s">unless-stopped</span>
+    <span class="k">environment:</span>
+      <span class="k">POSTGRES_USER:</span> <span class="s">dm</span>
+      <span class="k">POSTGRES_PASSWORD:</span> <span class="s">${POSTGRES_PASSWORD}</span>
+      <span class="k">POSTGRES_DB:</span> <span class="s">dm</span>
+    <span class="k">volumes:</span>
+      - <span class="s">db-data:/var/lib/postgresql/data</span>
+    <span class="k">healthcheck:</span>
+      <span class="k">test:</span> [<span class="s">"CMD-SHELL"</span>, <span class="s">"pg_isready -U dm -d dm"</span>]
+      <span class="k">interval:</span> <span class="s">5s</span>
 
 <span class="k">volumes:</span>
-  <span class="k">escale-db:</span></pre>
+  <span class="k">db-data:</span></pre>
     </div>
   </div>
 </section>
@@ -546,17 +560,21 @@ footer a:hover{text-decoration:underline}
   document.getElementById('news').addEventListener('submit', () => track('newsletter'));
   document.querySelectorAll('[data-event]').forEach(a => a.addEventListener('click', () => track(a.dataset.event)));
 
-  const btn = document.getElementById('copy');
-  btn.addEventListener('click', async () => {
-    try {
-      await navigator.clipboard.writeText(document.getElementById('compose').textContent);
-      track('copy-compose');
-      btn.textContent = 'Copied';
-    } catch (e) {
-      btn.textContent = 'Copy failed';
-    }
-    setTimeout(() => { btn.textContent = 'Copy'; }, 2000);
-  });
+  const copy = (bid, pid, ev) => {
+    const btn = document.getElementById(bid);
+    btn.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(document.getElementById(pid).textContent);
+        btn.textContent = 'Copied';
+        track(ev);
+      } catch (e) {
+        btn.textContent = 'Copy failed';
+      }
+      setTimeout(() => { btn.textContent = 'Copy'; }, 2000);
+    });
+  };
+  copy('copy', 'compose', 'copy-compose');
+  copy('copy-env', 'env', 'copy-env');
 
   // Small demo animation in the preview
   const pts = [30, 34, 28, 40, 36, 44, 38, 42, 35, 39, 37, 41];
