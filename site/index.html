@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Escale, tableau de bord Docker</title>
+<meta name="claude:search" content="Site vitrine d'Escale, un tableau de bord auto-hébergé pour administrer plusieurs serveurs Docker. La page présente l'interface, les fonctionnalités (logs et métriques en temps réel, stacks Compose, images et volumes, rôles, accès TLS), l'architecture et l'installation par docker compose. Landing page produit bleue et blanche, comparable à celles de Portainer ou d'autres outils DevOps.">
+<meta name="description" content="Escale est un tableau de bord auto-hébergé pour piloter tous vos serveurs Docker : logs et métriques en temps réel, stacks Compose, images, volumes et rôles, via l'API Docker sécurisée en TLS.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Escale, tous vos serveurs Docker sur un seul écran">
+<meta property="og:description" content="Logs et métriques en temps réel, stacks Compose, images, volumes et rôles. Auto-hébergé, installé en une commande.">
+<meta name="theme-color" content="#1546d6">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/space-grotesk-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face{font-family:"Space Grotesk";src:url(fonts/space-grotesk-latin-wght-normal.woff2) format("woff2");font-weight:300 700;font-display:swap}
+@font-face{font-family:"Inter";src:url(fonts/inter-latin-wght-normal.woff2) format("woff2");font-weight:100 900;font-display:swap}
+@font-face{font-family:"JetBrains Mono";src:url(fonts/jetbrains-mono-latin-wght-normal.woff2) format("woff2");font-weight:100 800;font-display:swap}
+
+:root{color-scheme:light dark;
+  --bg:light-dark(#ffffff,#0a0e17);
+  --ink:light-dark(#0b1220,#e6ebf5);
+  --soft:light-dark(#4a5568,#9aa7bd);
+  --mist:light-dark(#eef3ff,#111a2c);
+  --line:light-dark(#dbe2ee,#223049);
+  --blue:light-dark(#1546d6,#1a43c2);
+  --blue-ink:#ffffff;
+  --sig:#ff5a36;--deep:light-dark(#0b1220,#05080f);--on-deep:#e6ebf5;--blue-txt:light-dark(#1546d6,#7b98ff);
+  --ok:#22c55e;--warn:#f5b301;
+  --app:#0c1424;--app2:#131e33;--app-line:#22304a;--app-ink:#dfe7f5;--app-soft:#8696b3;
+  --head:"Space Grotesk",ui-sans-serif,system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 Inter,ui-sans-serif,system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+img,svg{max-width:100%}
+a{color:inherit}
+h1,h2,h3{font-family:var(--head);line-height:1.05;margin:0;letter-spacing:-.02em}
+h1{font-size:clamp(36px,5.4vw,60px);font-weight:700}
+h2{font-size:clamp(30px,3.6vw,46px);font-weight:700}
+h3{font-size:19px;font-weight:600;letter-spacing:-.01em;line-height:1.25}
+p{margin:0}
+code,pre{font-family:var(--mono)}
+.band{padding-block:clamp(56px,8vw,112px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin-inline:auto}
+.lead{font-size:clamp(17px,1.6vw,19px);color:var(--soft);max-width:62ch}
+.btn{display:inline-flex;align-items:center;gap:10px;min-height:48px;padding:0 22px;border-radius:10px;font-weight:600;text-decoration:none;font-size:16px;border:2px solid transparent;transition:transform .15s}
+.btn:hover{transform:translateY(-1px)}
+.btn:focus-visible,a:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid var(--sig);outline-offset:3px}
+
+/* nav */
+header{position:sticky;top:0;z-index:10;background:var(--blue);color:var(--blue-ink)}
+nav{display:flex;align-items:center;gap:24px;min-height:64px;padding-inline:max(5vw,16px);max-width:calc(1240px + 10vw);margin-inline:auto}
+.logo{display:flex;align-items:center;gap:10px;font:700 22px/1 var(--head);text-decoration:none;letter-spacing:-.02em}
+.logo svg{width:32px;height:32px}
+nav ul{display:flex;gap:4px;list-style:none;margin:0 0 0 auto;padding:0}
+nav ul a{display:block;padding:10px 12px;border-radius:8px;text-decoration:none;font-size:15px;font-weight:500;opacity:.9}
+nav ul a:hover{background:rgb(255 255 255/.12);opacity:1}
+nav .btn{min-height:42px;background:#fff;color:#0b1220;font-size:15px;padding:0 16px}
+@media(max-width:860px){nav ul{display:none}nav .btn{margin-left:auto}}
+
+/* hero */
+.hero{background:var(--blue);color:var(--blue-ink);padding-top:clamp(40px,6vw,80px);padding-bottom:0;overflow:hidden;position:relative}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(32px,4vw,64px);align-items:end}
+.hero-copy{padding-bottom:clamp(40px,6vw,96px);align-self:center}
+.status{display:inline-flex;align-items:center;gap:8px;font-size:14px;font-weight:500;background:rgb(255 255 255/.12);border-radius:999px;padding:6px 14px 6px 10px;margin-bottom:24px}
+.status i{width:8px;height:8px;border-radius:50%;background:var(--sig);box-shadow:0 0 0 4px rgb(255 90 54/.3)}
+.hero h1{margin-bottom:22px}
+.hero .lead{color:rgb(255 255 255/.86);margin-bottom:32px}
+.cta{display:flex;flex-wrap:wrap;gap:12px}
+.btn.sig{background:var(--sig);color:#fff}
+.btn.ghost{border-color:rgb(255 255 255/.5);color:#fff}
+.btn.ghost:hover{border-color:#fff}
+.hero-note{margin-top:22px;font-size:14px;color:rgb(255 255 255/.72)}
+.hero-note code{font-size:13px;background:rgb(0 0 0/.2);padding:2px 6px;border-radius:5px}
+.shot{position:relative}
+.shot small{display:block;text-align:right;font-size:13px;color:rgb(255 255 255/.7);margin:0 6px 8px}
+@media(max-width:960px){.hero .wrap{grid-template-columns:minmax(0,1fr)}.hero-copy{padding-bottom:0}}
+
+/* app mock-up */
+.app{background:var(--app);color:var(--app-ink);border-radius:14px 14px 0 0;border:1px solid rgb(255 255 255/.18);border-bottom:0;box-shadow:0 -10px 60px rgb(3 10 40/.35);font-size:13px;overflow:hidden}
+.bar{display:flex;align-items:center;gap:8px;height:38px;padding:0 14px;background:#0a1120;border-bottom:1px solid var(--app-line)}
+.bar b{width:11px;height:11px;border-radius:50%;background:#2a3753}
+.bar span{margin-left:14px;font-family:var(--mono);font-size:12px;color:var(--app-soft);background:var(--app2);padding:3px 12px;border-radius:6px}
+.ui{display:grid;grid-template-columns:180px minmax(0,1fr);min-height:420px}
+.side{border-right:1px solid var(--app-line);padding:14px 10px;display:flex;flex-direction:column;gap:2px}
+.side h4{font:600 12px/1 Inter,sans-serif;color:var(--app-soft);margin:6px 8px 10px}
+.srv{display:flex;align-items:center;gap:8px;padding:8px;border-radius:7px;color:var(--app-ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.srv.on{background:var(--app2);box-shadow:inset 2px 0 0 #4f7cff}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--ok);flex:none}
+.dot.w{background:var(--warn)}.dot.r{background:var(--sig)}
+.side .who{margin-top:auto;padding:10px 8px 2px;border-top:1px solid var(--app-line);color:var(--app-soft);font-size:12px}
+.main{padding:16px;display:flex;flex-direction:column;gap:14px}
+.mh{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.mh strong{font:600 16px/1.2 var(--head);color:#fff}
+.mh em{font-style:normal;color:var(--app-soft);font-size:12px}
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.tile{background:var(--app2);border-radius:9px;padding:10px 12px 6px}
+.tile p{color:var(--app-soft);font-size:11.5px}
+.tile b{display:block;font:600 19px/1.3 var(--head);color:#fff;font-variant-numeric:tabular-nums}
+.tile svg{display:block;width:100%;height:28px;margin-top:2px}
+.tbl{width:100%;border-collapse:collapse;font-size:12.5px}
+.tbl th{text-align:left;font-weight:500;color:var(--app-soft);padding:6px 8px;border-bottom:1px solid var(--app-line)}
+.tbl td{padding:7px 8px;border-bottom:1px solid #182540;white-space:nowrap}
+.tbl td:first-child{font-family:var(--mono);font-size:12px}
+.pill{display:inline-flex;align-items:center;gap:6px}
+.logs{background:#070c17;border-radius:9px;padding:10px 12px;font-family:var(--mono);font-size:11.5px;line-height:1.7;height:92px;overflow:hidden;color:#a9b6cc}
+.logs div{white-space:pre;overflow:hidden;text-overflow:ellipsis}
+.logs .t{color:#5b6b88}.lg{color:#5fd38d}.lw{color:#f5c84b}
+@media(max-width:700px){.ui{grid-template-columns:minmax(0,1fr)}.side{display:none}.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.tbl .hide{display:none}}
+
+/* strip */
+.strip{background:var(--deep);color:var(--on-deep);padding-block:22px}
+.strip ul{list-style:none;margin:0 auto;padding:0;display:flex;flex-wrap:wrap;gap:10px 36px;justify-content:center;font-weight:500;font-size:15px}
+.strip li{display:flex;align-items:center;gap:10px}
+.strip li::before{content:"";width:8px;height:8px;background:var(--sig);border-radius:2px}
+
+/* features */
+.sec-head{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px 64px;align-items:end;margin-bottom:clamp(36px,5vw,64px)}
+@media(max-width:860px){.sec-head{grid-template-columns:minmax(0,1fr)}}
+.feats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;border-top:2px solid var(--ink)}
+.feat{padding:28px 28px 32px 0;border-bottom:1px solid var(--line)}
+.feat+.feat{padding-left:28px;border-left:1px solid var(--line)}
+.feat:nth-child(3n+1){padding-left:0;border-left:0}
+.feat svg{width:40px;height:40px;margin-bottom:18px;color:var(--blue-txt)}
+.feat h3{margin-bottom:10px}
+.feat p{color:var(--soft)}
+@media(max-width:900px){.feats{grid-template-columns:repeat(2,minmax(0,1fr))}.feat:nth-child(3n+1){padding-left:28px;border-left:1px solid var(--line)}.feat:nth-child(2n+1){padding-left:0;border-left:0}}
+@media(max-width:600px){.feats{grid-template-columns:minmax(0,1fr)}.feat,.feat+.feat,.feat:nth-child(3n+1){padding-left:0;padding-right:0;border-left:0}}
+
+/* architecture */
+.arch{background:var(--mist)}
+.flow{display:grid;grid-template-columns:minmax(0,1fr) 120px minmax(0,1.3fr) 150px minmax(0,1.2fr);align-items:center;gap:0}
+.node{background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:22px}
+.node h3{margin-bottom:6px}
+.node p{color:var(--soft);font-size:15px}
+.node.core{background:var(--blue);color:#fff;border-color:var(--blue)}
+.node.core p{color:rgb(255 255 255/.85)}
+.node ul{margin:14px 0 0;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:6px}
+.node li{font-size:13px;font-weight:500;padding:3px 10px;border-radius:6px;background:rgb(255 255 255/.14)}
+.hosts{display:grid;gap:10px}
+.host{display:flex;align-items:center;gap:12px;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.host svg{width:28px;height:28px;flex:none;color:var(--blue-txt)}
+.host b{display:block;font-family:var(--mono);font-size:14px;font-weight:600}
+.host span{font-size:13px;color:var(--soft)}
+.link{position:relative;height:2px;background:var(--ink);margin-inline:10px}
+.link::after{content:"";position:absolute;right:-2px;top:-5px;border:6px solid transparent;border-left:9px solid var(--ink);border-right:0}
+.link span{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);font-size:13px;font-weight:600;white-space:nowrap;text-align:center;line-height:1.3}
+.link.tls{background:var(--sig)}.link.tls::after{border-left-color:var(--sig)}
+.link.tls span{color:var(--sig)}
+@media(max-width:960px){.flow{grid-template-columns:minmax(0,1fr)}.link{width:2px;height:64px;margin:6px auto}.link::after{right:-5px;top:auto;bottom:-2px;border:6px solid transparent;border-top:9px solid var(--ink);border-bottom:0}.link.tls::after{border-top-color:var(--sig);border-left-color:transparent}.link span{left:16px;bottom:50%;transform:translateY(50%)}}
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;margin-top:clamp(40px,5vw,64px)}
+.steps div{border-top:2px solid var(--ink);padding-top:16px}
+.steps b{display:block;font:600 18px/1.3 var(--head);margin-bottom:6px}
+.steps p{color:var(--soft);font-size:15.5px}
+@media(max-width:760px){.steps{grid-template-columns:minmax(0,1fr)}}
+
+/* roles */
+.roles .wrap{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,7fr);gap:clamp(32px,5vw,80px);align-items:start}
+@media(max-width:960px){.roles .wrap{grid-template-columns:minmax(0,1fr)}}
+.roles h2{margin-bottom:18px}
+.scroll{overflow-x:auto}
+.perm{width:100%;border-collapse:collapse;font-size:15.5px}
+.perm th,.perm td{padding:14px 12px;border-bottom:1px solid var(--line);text-align:center}
+.perm th{font:600 16px/1.2 var(--head);border-bottom:2px solid var(--ink)}
+.perm th:first-child,.perm td:first-child{text-align:left;padding-left:0}
+.perm th span{display:block;font:500 13px/1.3 Inter,sans-serif;color:var(--soft);margin-top:4px}
+.perm th.adm{color:var(--blue-txt)}
+.y,.n{display:inline-block;width:22px;height:22px;border-radius:50%;vertical-align:middle}
+.y{background:var(--blue) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 12.5l4 4 8-9' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/16px no-repeat}
+.n{width:12px;height:2px;border-radius:2px;background:var(--line)}
+@media(max-width:600px){.perm{font-size:14px}.perm th,.perm td{padding:12px 6px}.perm th span{display:none}}
+
+/* security */
+.secu{background:var(--deep);color:var(--on-deep)}
+.secu .lead{color:color-mix(in srgb,var(--on-deep) 72%,transparent)}
+.secu-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:32px;margin-top:clamp(36px,5vw,56px)}
+.secu-grid div{border-top:2px solid var(--sig);padding-top:18px}
+.secu-grid h3{margin-bottom:8px}
+.secu-grid p{font-size:15.5px;color:color-mix(in srgb,var(--on-deep) 72%,transparent)}
+@media(max-width:960px){.secu-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.secu-grid{grid-template-columns:minmax(0,1fr)}}
+
+/* install */
+.inst .wrap{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(32px,5vw,80px);align-items:start}
+@media(max-width:960px){.inst .wrap{grid-template-columns:minmax(0,1fr)}}
+.inst h2{margin-bottom:18px}
+.inst ol{margin:28px 0 0;padding:0;list-style:none;counter-reset:s;display:grid;gap:18px}
+.inst li{counter-increment:s;display:grid;grid-template-columns:36px minmax(0,1fr);gap:14px;align-items:start}
+.inst li::before{content:counter(s);display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--blue);color:#fff;font:600 15px/1 var(--head)}
+.inst li p{color:var(--soft);padding-top:4px}
+.inst li code{font-size:14px;color:var(--ink);background:var(--mist);padding:2px 6px;border-radius:5px}
+.code{background:var(--app);color:var(--app-ink);border-radius:14px;overflow:hidden}
+.code-h{display:flex;align-items:center;justify-content:space-between;padding:8px 8px 8px 18px;border-bottom:1px solid var(--app-line);font-family:var(--mono);font-size:13px;color:var(--app-soft)}
+.code button{min-height:40px;padding:0 16px;border-radius:8px;border:1px solid var(--app-line);background:var(--app2);color:#fff;font:600 14px/1 Inter,sans-serif;cursor:pointer}
+.code button:hover{border-color:#4f7cff}
+.code pre{margin:0;padding:18px;font-size:13.5px;line-height:1.65;overflow-x:auto}
+.k{color:#7aa2ff}.s{color:#9ee6b3}.c{color:#64748b}
+
+/* faq */
+.faq{background:var(--mist)}
+.faq .wrap{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,7fr);gap:clamp(32px,5vw,80px)}
+@media(max-width:960px){.faq .wrap{grid-template-columns:minmax(0,1fr)}}
+details{border-bottom:1px solid var(--line)}
+details:first-child{border-top:2px solid var(--ink)}
+summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;gap:16px;padding:20px 0;font:600 18px/1.35 var(--head)}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"+";font:400 26px/1 Inter,sans-serif;color:var(--blue-txt);flex:none}
+details[open] summary::after{content:"−"}
+details p{padding:0 0 22px;color:var(--soft);max-width:64ch}
+
+/* final cta + footer */
+.final{background:var(--blue);color:#fff;text-align:center}
+.final h2{max-width:20ch;margin:0 auto 18px}
+.final .lead{color:rgb(255 255 255/.85);margin:0 auto 32px}
+.final .cta{justify-content:center}
+footer{background:var(--deep);color:color-mix(in srgb,var(--on-deep) 70%,transparent);padding:36px max(5vw,16px);font-size:14px}
+footer .wrap{display:flex;flex-wrap:wrap;gap:16px 32px;align-items:center;justify-content:space-between}
+footer .logo{color:var(--on-deep);font-size:18px}
+footer .logo svg{width:26px;height:26px}
+footer nav{all:unset;display:flex;flex-wrap:wrap;gap:8px 24px}
+footer a{text-decoration:none}
+footer a:hover{text-decoration:underline}
+
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.btn{transition:none}}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="mark" viewBox="0 0 64 64">
+    <rect width="64" height="64" rx="14" fill="#fff"/>
+    <rect x="14" y="16" width="36" height="8" rx="2" fill="#1546d6"/>
+    <rect x="14" y="28" width="24" height="8" rx="2" fill="#1546d6"/>
+    <rect x="40" y="28" width="10" height="8" rx="2" fill="#ff5a36"/>
+    <path d="M10 46c5 0 5-4 11-4s6 4 11 4 5-4 11-4 6 4 11 4" fill="none" stroke="#1546d6" stroke-width="4" stroke-linecap="round"/>
+  </symbol>
+  <symbol id="server" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 7.5h.01M7 16.5h.01M11 7.5h6M11 16.5h6"/>
+  </symbol>
+</svg>
+
+<header>
+  <nav aria-label="Navigation principale">
+    <a class="logo" href="#top"><svg aria-hidden="true"><use href="#mark"/></svg>Escale</a>
+    <ul>
+      <li><a href="#fonctionnalites">Fonctionnalités</a></li>
+      <li><a href="#architecture">Architecture</a></li>
+      <li><a href="#roles">Rôles</a></li>
+      <li><a href="#securite">Sécurité</a></li>
+      <li><a href="#faq">FAQ</a></li>
+    </ul>
+    <a class="btn" href="#installation">Installer</a>
+  </nav>
+</header>
+
+<main id="top">
+<section class="band hero">
+  <div class="wrap">
+    <div class="hero-copy">
+      <p class="status"><i></i>En développement actif</p>
+      <h1>Tous vos serveurs Docker sur un seul écran.</h1>
+      <p class="lead">Escale centralise l'administration de vos hôtes Docker : logs et métriques en direct, stacks Compose, images, volumes et accès par rôle. Auto-hébergé, installé en une commande, connecté à vos serveurs en TLS.</p>
+      <div class="cta">
+        <a class="btn sig" href="#installation">Installer Escale</a>
+        <a class="btn ghost" href="#fonctionnalites">Voir les fonctionnalités</a>
+      </div>
+      <p class="hero-note">Une seule commande : <code>docker compose up -d</code></p>
+    </div>
+
+    <figure class="shot" style="margin:0">
+      <small>Aperçu de l'interface, données d'exemple</small>
+      <div class="app" role="img" aria-label="Aperçu du tableau de bord Escale : liste de serveurs, métriques CPU, RAM, réseau et disque, conteneurs et logs en direct">
+        <div class="bar"><b></b><b></b><b></b><span>escale.mondomaine.fr</span></div>
+        <div class="ui">
+          <aside class="side">
+            <h4>Serveurs</h4>
+            <div class="srv on"><i class="dot"></i>prod-paris-01</div>
+            <div class="srv"><i class="dot"></i>prod-paris-02</div>
+            <div class="srv"><i class="dot w"></i>staging-lyon</div>
+            <div class="srv"><i class="dot"></i>edge-bordeaux</div>
+            <div class="srv"><i class="dot r"></i>backup-01</div>
+            <h4 style="margin-top:16px">Ressources</h4>
+            <div class="srv">Conteneurs</div>
+            <div class="srv">Stacks</div>
+            <div class="srv">Images</div>
+            <div class="srv">Volumes</div>
+            <div class="who">Connecté en Opérateur</div>
+          </aside>
+          <div class="main">
+            <div class="mh"><strong>prod-paris-01</strong><em>Docker 27.4 · 24 conteneurs · TLS</em></div>
+            <div class="tiles">
+              <div class="tile"><p>CPU</p><b id="cpu">38 %</b><svg viewBox="0 0 100 28" preserveAspectRatio="none"><polyline id="spark" points="" fill="none" stroke="#4f7cff" stroke-width="2" vector-effect="non-scaling-stroke"/></svg></div>
+              <div class="tile"><p>Mémoire</p><b>6,1 Go</b><svg viewBox="0 0 100 28" preserveAspectRatio="none"><polyline points="0,14 12,13 24,14 36,12 48,12 60,11 72,12 84,10 100,10" fill="none" stroke="#9b7bff" stroke-width="2" vector-effect="non-scaling-stroke"/></svg></div>
+              <div class="tile"><p>Réseau</p><b>42 Mo/s</b><svg viewBox="0 0 100 28" preserveAspectRatio="none"><polyline points="0,20 12,16 24,22 36,10 48,18 60,8 72,15 84,12 100,6" fill="none" stroke="#3fc9c0" stroke-width="2" vector-effect="non-scaling-stroke"/></svg></div>
+              <div class="tile"><p>Disque</p><b>61 %</b><svg viewBox="0 0 100 28" preserveAspectRatio="none"><polyline points="0,13 20,13 40,12 60,12 80,11 100,11" fill="none" stroke="#ff8a6b" stroke-width="2" vector-effect="non-scaling-stroke"/></svg></div>
+            </div>
+            <table class="tbl">
+              <thead><tr><th>Conteneur</th><th>État</th><th class="hide">Image</th><th>CPU</th></tr></thead>
+              <tbody>
+                <tr><td>traefik</td><td><span class="pill"><i class="dot"></i>actif</span></td><td class="hide">traefik:v3.2</td><td>2 %</td></tr>
+                <tr><td>shop-api</td><td><span class="pill"><i class="dot"></i>actif</span></td><td class="hide">shop/api:1.8.3</td><td>21 %</td></tr>
+                <tr><td>shop-db</td><td><span class="pill"><i class="dot"></i>actif</span></td><td class="hide">postgres:17</td><td>9 %</td></tr>
+                <tr><td>mailer</td><td><span class="pill"><i class="dot w"></i>redémarre</span></td><td class="hide">shop/mailer:0.4</td><td>0 %</td></tr>
+              </tbody>
+            </table>
+            <div class="logs" id="logs" aria-hidden="true">
+              <div><span class="t">16:42:07</span> shop-api  <span class="lg">GET</span> /v1/orders 200 18ms</div>
+              <div><span class="t">16:42:07</span> traefik   router shop@docker → shop-api:3000</div>
+              <div><span class="t">16:42:08</span> shop-api  <span class="lg">POST</span> /v1/cart 201 34ms</div>
+              <div><span class="t">16:42:09</span> mailer    <span class="lw">WARN</span> SMTP timeout, nouvelle tentative</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </figure>
+  </div>
+</section>
+
+<div class="strip">
+  <ul>
+    <li>Multi-serveurs</li>
+    <li>Temps réel par WebSocket</li>
+    <li>Docker Compose</li>
+    <li>TLS mutuel</li>
+    <li>Auto-hébergé</li>
+  </ul>
+</div>
+
+<section class="band" id="fonctionnalites">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2>Ce dont vous avez besoin au quotidien, sans ouvrir de terminal.</h2>
+      <p class="lead">Escale parle directement à l'API Docker de chaque hôte. Pas d'agent à installer, pas de cluster à monter : vous ajoutez un serveur, il apparaît dans le tableau de bord.</p>
+    </div>
+    <div class="feats" id="feats"></div>
+  </div>
+</section>
+
+<section class="band arch" id="architecture">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2>Une instance Escale, autant d'hôtes Docker que vous voulez.</h2>
+      <p class="lead">Escale tourne dans deux conteneurs chez vous. Il interroge chaque hôte par l'API Docker chiffrée et pousse les événements à votre navigateur en continu.</p>
+    </div>
+    <div class="flow">
+      <div class="node">
+        <h3>Votre navigateur</h3>
+        <p>Interface React, mises à jour poussées en direct, aucun rafraîchissement manuel.</p>
+      </div>
+      <div class="link"><span>HTTPS<br>WebSocket</span></div>
+      <div class="node core">
+        <h3>Escale</h3>
+        <p>API, authentification et contrôle des rôles. Comptes, serveurs et certificats sont stockés dans PostgreSQL.</p>
+        <ul><li>Fastify</li><li>dockerode</li><li>PostgreSQL</li><li>WebSocket</li></ul>
+      </div>
+      <div class="link tls"><span>API Docker<br>TLS :2376</span></div>
+      <div class="hosts">
+        <div class="host"><svg><use href="#server"/></svg><div><b>prod-paris-01</b><span>Docker Engine</span></div></div>
+        <div class="host"><svg><use href="#server"/></svg><div><b>staging-lyon</b><span>Docker Engine</span></div></div>
+        <div class="host"><svg><use href="#server"/></svg><div><b>edge-bordeaux</b><span>Docker Engine</span></div></div>
+      </div>
+    </div>
+    <div class="steps">
+      <div><b>Installez Escale</b><p>Un fichier docker compose avec l'application et sa base PostgreSQL. Rien d'autre à installer.</p></div>
+      <div><b>Ajoutez vos serveurs</b><p>Collez l'adresse de l'hôte et ses certificats client TLS, ou utilisez le socket Docker local.</p></div>
+      <div><b>Invitez votre équipe</b><p>Attribuez à chacun le rôle Admin, Opérateur ou Lecteur selon ce qu'il doit pouvoir faire.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="band roles" id="roles">
+  <div class="wrap">
+    <div>
+      <h2>Chacun voit ce qu'il doit voir, et touche ce qu'il doit toucher.</h2>
+      <p class="lead">Trois rôles couvrent la plupart des équipes. Les droits sont vérifiés côté serveur sur chaque appel d'API et chaque flux temps réel, pas seulement masqués dans l'interface.</p>
+    </div>
+    <div class="scroll">
+      <table class="perm">
+        <thead><tr><th>Action</th><th class="adm">Admin<span>Tout</span></th><th>Opérateur<span>Exploite</span></th><th>Lecteur<span>Observe</span></th></tr></thead>
+        <tbody id="perm"></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section class="band secu" id="securite">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2>Vos serveurs restent les vôtres.</h2>
+      <p class="lead">L'API Docker donne un contrôle total sur un hôte. Escale est conçu pour ne jamais l'exposer en clair ni la confier à un service tiers.</p>
+    </div>
+    <div class="secu-grid">
+      <div><h3>TLS mutuel</h3><p>Chaque hôte distant est joint sur le port 2376 avec vérification du certificat serveur et authentification par certificat client.</p></div>
+      <div><h3>Auto-hébergé</h3><p>Escale tourne sur votre infrastructure. Aucune donnée, aucun log ni identifiant ne transite par un service externe.</p></div>
+      <div><h3>Droits vérifiés partout</h3><p>Le rôle de l'utilisateur est contrôlé à chaque requête et à chaque abonnement WebSocket, y compris pour les logs.</p></div>
+      <div><h3>Socket en lecture seule</h3><p>Pour l'hôte local, le socket Docker peut être monté en lecture seule si vous souhaitez un usage en simple supervision.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="band inst" id="installation">
+  <div class="wrap">
+    <div>
+      <h2>Installé en deux minutes.</h2>
+      <p class="lead">Escale se déploie comme n'importe quelle stack Compose, sur un serveur qui a accès à vos hôtes Docker.</p>
+      <ol>
+        <li><p>Copiez le fichier ci-contre dans <code>docker-compose.yml</code> et changez les mots de passe.</p></li>
+        <li><p>Lancez <code>docker compose up -d</code>.</p></li>
+        <li><p>Ouvrez <code>http://votre-serveur:8080</code> et créez le premier compte Admin.</p></li>
+      </ol>
+    </div>
+    <div class="code">
+      <div class="code-h"><span>docker-compose.yml</span><button type="button" id="copy">Copier</button></div>
+<pre id="compose"><span class="k">services:</span>
+  <span class="k">escale:</span>
+    <span class="k">image:</span> <span class="s">ghcr.io/cpuchalver/escale:latest</span>
+    <span class="k">ports:</span>
+      - <span class="s">"8080:8080"</span>
+    <span class="k">environment:</span>
+      <span class="k">DATABASE_URL:</span> <span class="s">postgres://escale:changez-moi@db:5432/escale</span>
+      <span class="k">SESSION_SECRET:</span> <span class="s">changez-moi-aussi</span>
+    <span class="k">volumes:</span>
+      <span class="c"># optionnel : gérer aussi l'hôte local</span>
+      - <span class="s">/var/run/docker.sock:/var/run/docker.sock</span>
+    <span class="k">depends_on:</span> [db]
+    <span class="k">restart:</span> <span class="s">unless-stopped</span>
+
+  <span class="k">db:</span>
+    <span class="k">image:</span> <span class="s">postgres:17</span>
+    <span class="k">environment:</span>
+      <span class="k">POSTGRES_USER:</span> <span class="s">escale</span>
+      <span class="k">POSTGRES_PASSWORD:</span> <span class="s">changez-moi</span>
+      <span class="k">POSTGRES_DB:</span> <span class="s">escale</span>
+    <span class="k">volumes:</span>
+      - <span class="s">escale-db:/var/lib/postgresql/data</span>
+    <span class="k">restart:</span> <span class="s">unless-stopped</span>
+
+<span class="k">volumes:</span>
+  <span class="k">escale-db:</span></pre>
+    </div>
+  </div>
+</section>
+
+<section class="band faq" id="faq">
+  <div class="wrap">
+    <h2>Questions fréquentes</h2>
+    <div id="faqs"></div>
+  </div>
+</section>
+
+<section class="band final">
+  <div class="wrap">
+    <h2>Reprenez la main sur vos serveurs Docker.</h2>
+    <p class="lead">Escale est en développement actif. Installez-le sur un serveur de test et branchez vos hôtes en quelques minutes.</p>
+    <div class="cta">
+      <a class="btn" style="background:#fff;color:#0b1220" href="#installation">Installer Escale</a>
+      <a class="btn ghost" href="https://github.com/cpuchalver/docker-manager">Code source sur GitHub</a>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <a class="logo" href="#top"><svg aria-hidden="true"><use href="#mark"/></svg>Escale</a>
+    <nav aria-label="Pied de page">
+      <a href="#fonctionnalites">Fonctionnalités</a>
+      <a href="#roles">Rôles</a>
+      <a href="#securite">Sécurité</a>
+      <a href="#installation">Installation</a>
+      <a href="https://github.com/cpuchalver/docker-manager">GitHub</a>
+    </nav>
+    <p>Escale est un nom de projet provisoire. Docker est une marque de Docker, Inc.</p>
+  </div>
+</footer>
+
+<script>
+{
+  const ico = {
+    live: '<path d="M3 12h4l3-8 4 16 3-8h4"/>',
+    servers: '<rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 7.5h.01M7 16.5h.01"/>',
+    stack: '<path d="M12 3l9 5-9 5-9-5 9-5z"/><path d="M3 13l9 5 9-5"/>',
+    box: '<path d="M21 8l-9-5-9 5v8l9 5 9-5V8z"/><path d="M3 8l9 5 9-5M12 13v8"/>',
+    users: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><path d="M16 4.5a3.5 3.5 0 010 7M18 14.8c1.9.7 3.1 2.5 3.5 5.2"/>',
+    logs: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9l3 3-3 3M12 15h5"/>'
+  };
+  const feats = [
+    ['live', 'Logs et métriques en direct', "CPU, mémoire, réseau et disque par conteneur et par hôte, rafraîchis en continu. Les logs défilent en temps réel, filtrables et consultables sans SSH."],
+    ['servers', 'Plusieurs serveurs, une vue', "Basculez d'un hôte à l'autre en un clic et repérez d'un coup d'œil celui qui chauffe ou dont un conteneur redémarre en boucle."],
+    ['stack', 'Stacks Docker Compose', "Collez ou modifiez un fichier Compose, déployez-le sur l'hôte choisi, puis mettez à jour, redémarrez ou supprimez la stack entière."],
+    ['box', 'Images et volumes', "Téléchargez, inspectez et supprimez les images. Repérez les volumes orphelins et l'espace qu'ils occupent avant de faire le ménage."],
+    ['users', 'Rôles pour toute l’équipe', "Admin, Opérateur ou Lecteur : donnez l'accès aux développeurs et à l'astreinte sans leur confier les clés de toute l'infrastructure."],
+    ['logs', 'Actions sur les conteneurs', "Démarrer, arrêter, redémarrer, inspecter les variables et les ports : les gestes courants sont à portée de clic, avec confirmation pour les actions destructrices."]
+  ];
+  document.getElementById('feats').innerHTML = feats.map(([i, t, d]) =>
+    `<div class="feat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ico[i]}</svg><h3>${t}</h3><p>${d}</p></div>`).join('');
+
+  const perms = [
+    ['Voir conteneurs, logs et métriques', 1, 1, 1],
+    ['Démarrer, arrêter, redémarrer', 1, 1, 0],
+    ['Déployer et mettre à jour une stack', 1, 1, 0],
+    ['Gérer images et volumes', 1, 1, 0],
+    ['Ajouter un serveur et ses certificats', 1, 0, 0],
+    ['Gérer les utilisateurs et les rôles', 1, 0, 0]
+  ];
+  const cell = v => `<td>${v ? '<i class="y" aria-label="Oui"></i>' : '<i class="n" aria-label="Non"></i>'}</td>`;
+  document.getElementById('perm').innerHTML = perms.map(([a, ...r]) => `<tr><td>${a}</td>${r.map(cell).join('')}</tr>`).join('');
+
+  const faqs = [
+    ['Faut-il installer un agent sur chaque serveur ?', "Non. Escale utilise l'API Docker native de chaque hôte. Il suffit de l'exposer en TLS sur le port 2376 avec des certificats client, comme le recommande la documentation Docker."],
+    ['Quelle différence avec Portainer ?', "Escale vise un périmètre volontairement resserré : des hôtes Docker et Compose, une interface rapide centrée sur le temps réel, trois rôles simples. Pas de Kubernetes ni de Swarm pour l'instant."],
+    ['Où sont stockées mes données ?', "Dans la base PostgreSQL de votre installation. Escale ne contacte aucun service externe : ni télémétrie, ni compte en ligne."],
+    ['Combien de serveurs peut-on connecter ?', "Il n'y a pas de limite fixée dans l'application. Chaque hôte ajoute une connexion à l'API Docker ; la charge dépend surtout du nombre de conteneurs suivis en direct."],
+    ['Est-ce prêt pour la production ?', "Pas encore. Escale est en développement actif : testez-le sur un environnement de recette et suivez l'avancement sur GitHub."]
+  ];
+  document.getElementById('faqs').innerHTML = faqs.map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join('');
+
+  const btn = document.getElementById('copy');
+  btn.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(document.getElementById('compose').textContent);
+      btn.textContent = 'Copié';
+    } catch (e) {
+      btn.textContent = 'Copie impossible';
+    }
+    setTimeout(() => { btn.textContent = 'Copier'; }, 2000);
+  });
+
+  // Petite animation de démonstration dans l'aperçu
+  const pts = [30, 34, 28, 40, 36, 44, 38, 42, 35, 39, 37, 41];
+  const spark = document.getElementById('spark');
+  const cpu = document.getElementById('cpu');
+  const draw = () => {
+    spark.setAttribute('points', pts.map((v, i) => `${(i * 100 / (pts.length - 1)).toFixed(1)},${(28 - v * 0.5).toFixed(1)}`).join(' '));
+    cpu.textContent = pts[pts.length - 1] + ' %';
+  };
+  draw();
+  const lines = [
+    ['shop-api', 'lg', 'GET', '/v1/products 200 12ms'],
+    ['shop-api', 'lg', 'GET', '/v1/orders/8812 200 21ms'],
+    ['traefik', '', '', 'health check shop-api ok'],
+    ['shop-api', 'lg', 'POST', '/v1/checkout 201 88ms'],
+    ['shop-db', '', '', 'checkpoint complete: wrote 412 buffers'],
+    ['mailer', 'lw', 'WARN', 'SMTP timeout, nouvelle tentative']
+  ];
+  const logs = document.getElementById('logs');
+  let n = 0;
+  const tick = () => {
+    pts.push(Math.max(18, Math.min(52, pts[pts.length - 1] + Math.round(Math.random() * 10 - 5))));
+    pts.shift();
+    draw();
+    const [src, cls, tag, msg] = lines[n++ % lines.length];
+    const d = new Date();
+    const t = [d.getHours(), d.getMinutes(), d.getSeconds()].map(x => String(x).padStart(2, '0')).join(':');
+    const row = document.createElement('div');
+    row.innerHTML = `<span class="t">${t}</span> ${src.padEnd(9, ' ')} ${tag ? `<span class="${cls}">${tag}</span> ` : ''}${msg}`;
+    logs.appendChild(row);
+    while (logs.children.length > 4) logs.firstElementChild.remove();
+  };
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) setInterval(tick, 1600);
+}
+</script>
+</body>
+</html>
